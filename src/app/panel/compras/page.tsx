@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useEffect, useState } from "react";
 import { Boton, Caja, Campo, Encabezado, FILA, Filtros, INPUT, Modal, PieForm, Pill, TD, TDN, TH, THN, TOTAL, Tabla, aFechaInput, deFechaInput, fechaTabla, numero } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
@@ -44,13 +45,14 @@ export default function Compras() {
 
   return (
     <>
+      <GuiaPagina pagina="compras" />
       <Encabezado ruta="Abastecimiento › Compras y lotes" titulo="Compras y lotes">
         <Boton onClick={exportar}>⬇ Exportar a Excel</Boton>
         <Boton tipo="primario" onClick={() => setAbierta("nueva")}>+ Ingresar compra</Boton>
       </Encabezado>
 
       {/* a cuánto está saliendo cada producto */}
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div data-guia="costos" className="mb-4 grid gap-3 sm:grid-cols-3">
         {datos.productos.map((p) => {
           const precios = datos.compras.filter((c) => c.productoId === p.id).sort((a, b) => b.fecha.localeCompare(a.fecha));
           const min = Math.min(...precios.map((c) => c.costoUnitario));

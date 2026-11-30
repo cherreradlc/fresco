@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useEffect, useState } from "react";
 import { Boton, Campo, Encabezado, FILA, Filtros, INPUT, Modal, Pill, TD, TDN, TH, THN, TOTAL, Tabla, aFechaInput, deFechaInput, fechaTabla } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
@@ -68,6 +69,7 @@ export default function Ventas() {
 
   return (
     <>
+      <GuiaPagina pagina="ventas" />
       <Encabezado ruta="Ventas › Ventas" titulo="Ventas">
         <Boton onClick={exportar}>⬇ Exportar a Excel</Boton>
         <Boton tipo="primario" onClick={() => setAbierta("nueva")}>+ Nueva venta</Boton>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import Guia from "@/components/Guia";
 import { GUIA_REPARTIDOR } from "@/lib/guias";
@@ -66,6 +67,19 @@ export default function Ruta() {
             {carga.map(({ pr, n }) => `${pr.emoji} ${cantidad(n, pr.unidad)}`).join("   ")}
           </p>
         </Tarjeta>
+      )}
+
+      {/* al final del día (o con la ruta terminada) el resumen queda a mano */}
+      {(pendientes.length === 0 && hoy.length > 0) || new Date().getHours() >= 17 ? (
+        <Link href="/reparto/resumen" data-guia="resumen" className="toque entrar mt-3 flex items-center justify-between rounded-[18px] bg-tinta px-4 py-3.5 text-crema">
+          <span>
+            <span className="block text-[16px] font-semibold">Resumen del día</span>
+            <span className="block text-[13.5px] opacity-80">Entregas, cobros y el efectivo para entregar</span>
+          </span>
+          <span className="text-[20px]" aria-hidden="true">→</span>
+        </Link>
+      ) : (
+        <Link href="/reparto/resumen" data-guia="resumen" className="mt-3 block text-right text-[14px] font-medium text-palta">Ver resumen del día →</Link>
       )}
 
       <Titulo>Por entregar</Titulo>

@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useRef, useState } from "react";
 import { Boton, Caja, Encabezado, fechaTabla } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
@@ -51,6 +52,7 @@ export default function Respaldo() {
 
   return (
     <>
+      <GuiaPagina pagina="respaldo" />
       <Encabezado ruta="Administración › Respaldo" titulo="Respaldo de la información" />
       {msg && <p className="mb-4 rounded-lg border border-palta/30 bg-brote px-4 py-2.5 text-[14px] text-palta" role="status">{msg}</p>}
 
@@ -61,7 +63,7 @@ export default function Respaldo() {
         </div>
       )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Caja titulo="Descargar todo">
+        <Caja titulo="Descargar todo" guia="descargar">
           <p className="text-[13.5px] text-tinta-suave">Un solo archivo con ventas, compras, clientes, gastos, usuarios e historial. Con él se puede recuperar todo en cualquier computador.</p>
           <p className="mt-2 text-[13px]">Último respaldo descargado: <strong>{datos.ultimoRespaldo ? fechaTabla(datos.ultimoRespaldo) : "nunca"}</strong></p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -71,12 +73,12 @@ export default function Respaldo() {
           </div>
         </Caja>
 
-        <Caja titulo="Planillas para Excel o el contador">
+        <Caja titulo="Planillas para Excel o el contador" guia="planillas">
           <p className="text-[13.5px] text-tinta-suave">Ventas (una fila por producto), compras por lote, clientes y gastos, cada uno en su planilla.</p>
           <div className="mt-3"><Boton onClick={planillas}>⬇ Descargar planillas</Boton></div>
         </Caja>
 
-        <Caja titulo="Copias automáticas (una por día)" className="lg:col-span-2" sinPadding>
+        <Caja titulo="Copias automáticas (una por día)" className="lg:col-span-2" sinPadding guia="copias">
           {lista.length === 0 ? (
             <p className="px-4 py-4 text-[13.5px] text-tinta-suave">Todavía no hay copias: se guarda una cada día al abrir la app.</p>
           ) : (

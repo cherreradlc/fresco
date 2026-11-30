@@ -116,6 +116,9 @@ function MenuCuenta({ nombre, rol }: { nombre: string; rol: Rol }) {
             <span className="block text-[15px] font-semibold">{nombre}</span>
             <span className="block text-[13px] text-tinta-suave">{rol === "admin" ? "Administrador" : "Repartidor"}</span>
           </p>
+          <button type="button" role="menuitem" onClick={() => router.push(rol === "admin" ? "/panel/dia" : "/reparto/resumen")} className="w-full rounded-[12px] px-3 py-3 text-left text-[15px] hover:bg-cascara">
+            Resumen del día
+          </button>
           {rol === "admin" && (
             <button type="button" role="menuitem" onClick={() => router.push("/panel")} className="w-full rounded-[12px] px-3 py-3 text-left text-[15px] hover:bg-cascara">
               Volver al panel

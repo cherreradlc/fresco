@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Campo, Encabezado, Filtros, INPUT, TD, TH, Tabla } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
@@ -14,6 +15,7 @@ export default function Historial() {
 
   return (
     <>
+      <GuiaPagina pagina="historial" />
       <Encabezado ruta="Administración › Historial de cambios" titulo="Historial de cambios" />
       <Filtros>
         <Campo etiqueta="Persona">

@@ -14,6 +14,12 @@ export const GUIA_ADMIN: Paso[] = [
     texto: <>Te muestro en un minuto dónde está todo. Puedes saltarte la guía y volver a verla cuando quieras con el botón <strong>? Guía</strong> de arriba.</>,
   },
   {
+    menu: true,
+    objetivo: menu("/panel/dia"),
+    titulo: "Resumen del día",
+    texto: "Al final de la jornada: entregas, lo cobrado en efectivo y transferencia, lo que quedó fiado, la caja de cada repartidor y lo que viene mañana. Se puede mandar por WhatsApp.",
+  },
+  {
     objetivo: "kpis",
     titulo: "Cómo va el negocio",
     texto: <>Lo vendido hoy y en el mes, la <strong>ganancia real</strong> (ya descontado lo que costó la mercadería y los gastos), cuánto te deben y cuánto vale lo que hay en bodega.</>,
@@ -91,7 +97,7 @@ export const GUIA_ADMIN: Paso[] = [
   {
     objetivo: "ayuda",
     titulo: "¿Se te olvidó algo?",
-    texto: <>Toca <strong>? Guía</strong> cuando quieras para ver estos pasos de nuevo.</>,
+    texto: <>Cada sección tiene su propia guía, que sale la primera vez que entras. Toca <strong>? Guía</strong> cuando quieras para ver la de la pantalla en que estás.</>,
   },
 ];
 
@@ -139,6 +145,11 @@ export const GUIA_REPARTIDOR: Paso[] = [
     objetivo: "merma",
     titulo: "Si algo se rompe",
     texto: "Huevos rotos o paltas que se pasaron: anótalo aquí para que el stock cuadre.",
+  },
+  {
+    objetivo: "resumen",
+    titulo: "Al terminar el día",
+    texto: "Mira tu resumen: entregas, lo que cobraste y el efectivo que tienes que entregar. Lo puedes mandar por WhatsApp.",
   },
   {
     titulo: "Sin señal no pasa nada",

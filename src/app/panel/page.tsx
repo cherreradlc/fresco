@@ -41,6 +41,7 @@ export default function Inicio() {
     <>
       <Encabezado ruta="Inicio" titulo={`Hola, ${usuario?.nombre.split(" ")[0]}`}>
         <span data-guia="acciones" className="flex flex-wrap gap-2">
+        <Link href="/panel/dia" className={`inline-flex h-9 items-center rounded-md px-3.5 text-[13.5px] font-medium ${new Date().getHours() >= 17 ? "bg-tinta text-white" : "border border-[#d5d9cf] bg-white hover:bg-[#f4f5f1]"}`}>Resumen del día</Link>
         <Link href="/panel/ventas?nueva=1" className="inline-flex h-9 items-center rounded-md bg-palta px-3.5 text-[13.5px] font-medium text-white hover:bg-palta-oscura">+ Nueva venta</Link>
         <Link href="/panel/compras?nueva=1" className="inline-flex h-9 items-center rounded-md border border-[#d5d9cf] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#f4f5f1]">+ Ingresar compra</Link>
         </span>

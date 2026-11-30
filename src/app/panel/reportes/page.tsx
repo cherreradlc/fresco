@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Caja, Campo, Encabezado, Filtros, INPUT, Kpi, TD, TDN, TH, THN, Tabla, aFechaInput, deFechaInput, porcentaje } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
@@ -45,6 +46,7 @@ export default function Reportes() {
 
   return (
     <>
+      <GuiaPagina pagina="reportes" />
       <Encabezado ruta="Finanzas › Reportes" titulo="Reportes">
         <Boton onClick={() => descargar("estado-de-resultados.csv", csv([["Concepto", "Monto"], ...filasER.map(([a, b]) => [a, b])]))}>⬇ Exportar a Excel</Boton>
       </Encabezado>
@@ -62,7 +64,7 @@ export default function Reportes() {
         )}
       </Filtros>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div data-guia="kpis" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi etiqueta="Ventas" valor={pesos(r.ventas)} detalle={`${r.pedidos} ventas`} tono="ok" />
         <Kpi etiqueta="Ganancia bruta" valor={pesos(r.bruta)} detalle={porcentaje(r.ventas ? r.bruta / r.ventas : 0) + " de las ventas"} />
         <Kpi etiqueta="Gastos y mermas" valor={pesos(r.gastos + r.mermas)} tono="yema" />
@@ -70,7 +72,7 @@ export default function Reportes() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Caja titulo="Estado de resultados" sinPadding>
+        <Caja titulo="Estado de resultados" sinPadding guia="resultados">
           <table className="w-full text-[13.5px]">
             <tbody>
               {filasER.map(([k, v, fuerte]) => (
@@ -83,7 +85,7 @@ export default function Reportes() {
           </table>
         </Caja>
 
-        <Caja titulo="Ventas por mes y proyección">
+        <Caja titulo="Ventas por mes y proyección" guia="proyeccion">
           <div className="flex h-44 items-end gap-2" role="img" aria-label="Ventas mensuales y proyección">
             {[...proy.reales.map((x) => ({ ...x, f: false })), ...proy.futuros.map((x) => ({ ...x, f: true }))].map((x) => (
               <div key={x.mes} className="flex h-full flex-1 flex-col items-center justify-end gap-1">

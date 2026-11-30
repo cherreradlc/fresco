@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Campo, Encabezado, FILA, Filtros, INPUT, Modal, PieForm, Pill, TD, TDN, TH, THN, Tabla, fechaTabla, numero } from "@/components/panel";
 import { Icono } from "@/components/ui";
@@ -26,6 +27,7 @@ export default function Clientes() {
 
   return (
     <>
+      <GuiaPagina pagina="clientes" />
       <Encabezado ruta="Ventas › Clientes" titulo="Clientes">
         <Boton onClick={() => descargar("clientes.csv", csv([["Nombre", "Tipo", "Teléfono", "Dirección", "Plazo (días)", "Saldo"], ...datos.clientes.map((c) => [c.nombre, c.tipo, "+" + c.telefono, c.direccion, c.plazo ?? 0, resumen(c).saldo])]))}>⬇ Exportar a Excel</Boton>
         <Boton tipo="primario" onClick={() => setAbierto("nuevo")}>+ Nuevo cliente</Boton>

@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Campo, Encabezado, FILA, INPUT, Modal, PieForm, Pill, TD, TDN, TH, THN, Tabla, aFechaInput, deFechaInput, fechaTabla, numero, porcentaje } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
@@ -14,6 +15,7 @@ export default function Inventario() {
 
   return (
     <>
+      <GuiaPagina pagina="inventario" />
       <Encabezado ruta="Abastecimiento › Inventario y precios" titulo="Inventario y precios">
         <Boton onClick={() => setAjuste("nuevo")}>Anotar merma o ajuste</Boton>
         <Boton tipo="primario" onClick={() => setProd("nuevo")}>+ Nuevo producto</Boton>
@@ -49,7 +51,7 @@ export default function Inventario() {
       <p className="mt-2 text-[12.5px] text-tinta-suave">El stock no se escribe a mano: sube con cada compra y baja con cada venta o merma. Para corregirlo, anota un ajuste.</p>
 
       <h2 className="mt-7 mb-2 text-[14px] font-semibold">Mermas y ajustes</h2>
-      <Tabla vacia={datos.ajustes.length === 0 && "Sin mermas anotadas."}>
+      <Tabla guia="ajustes" vacia={datos.ajustes.length === 0 && "Sin mermas anotadas."}>
         <thead>
           <tr><th className={TH}>Fecha</th><th className={TH}>Producto</th><th className={THN}>Cantidad</th><th className={TH}>Motivo</th><th className={TH}>Anotó</th></tr>
         </thead>

@@ -15,7 +15,7 @@ export function Encabezado({ ruta, titulo, children }: { ruta: string; titulo: s
         <p className="text-[12.5px] text-tinta-suave">{ruta}</p>
         <h1 className="font-display text-[26px] leading-tight font-semibold tracking-[-0.01em]">{titulo}</h1>
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {children && <div data-guia="acciones" className="flex flex-wrap gap-2">{children}</div>}
     </div>
   );
 }
@@ -48,9 +48,9 @@ export function Boton({
   );
 }
 
-export function Caja({ titulo, accion, children, className = "", sinPadding }: { titulo?: string; accion?: ReactNode; children: ReactNode; className?: string; sinPadding?: boolean }) {
+export function Caja({ titulo, accion, children, className = "", sinPadding, guia }: { titulo?: string; accion?: ReactNode; children: ReactNode; className?: string; sinPadding?: boolean; guia?: string }) {
   return (
-    <section className={`rounded-lg border border-[#e1e4dc] bg-white ${className}`}>
+    <section data-guia={guia} className={`rounded-lg border border-[#e1e4dc] bg-white ${className}`}>
       {titulo && (
         <header className="flex items-center justify-between gap-3 border-b border-[#e9ebe5] px-4 py-2.5">
           <h2 className="text-[14px] font-semibold">{titulo}</h2>
@@ -74,13 +74,13 @@ export function Kpi({ etiqueta, valor, detalle, tono }: { etiqueta: string; valo
 }
 
 export function Filtros({ children }: { children: ReactNode }) {
-  return <div className="mb-3 flex flex-wrap items-end gap-2.5 rounded-lg border border-[#e1e4dc] bg-white px-3 py-2.5">{children}</div>;
+  return <div data-guia="filtros" className="mb-3 flex flex-wrap items-end gap-2.5 rounded-lg border border-[#e1e4dc] bg-white px-3 py-2.5">{children}</div>;
 }
 
 /** Tabla con scroll propio en pantallas chicas (la página no se corre hacia el lado). */
-export function Tabla({ children, vacia }: { children: ReactNode; vacia?: string | false }) {
+export function Tabla({ children, vacia, guia = "tabla" }: { children: ReactNode; vacia?: string | false; guia?: string }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#e1e4dc] bg-white">
+    <div data-guia={guia} className="overflow-x-auto rounded-lg border border-[#e1e4dc] bg-white">
       <table className="w-full min-w-[640px] border-collapse text-[13.5px]">{children}</table>
       {vacia && <p className="px-4 py-8 text-center text-[14px] text-tinta-suave">{vacia}</p>}
     </div>

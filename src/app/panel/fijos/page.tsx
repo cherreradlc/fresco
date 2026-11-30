@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Campo, Encabezado, FILA, INPUT, Modal, PieForm, Pill, TD, TDN, TH, THN, Tabla, aFechaInput, numero } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
@@ -27,6 +28,7 @@ export default function Fijos() {
 
   return (
     <>
+      <GuiaPagina pagina="fijos" />
       <Encabezado ruta="Ventas › Pedidos fijos" titulo="Pedidos fijos">
         <Boton tipo="primario" onClick={() => setAbierto("nuevo")}>+ Nuevo pedido fijo</Boton>
       </Encabezado>
@@ -113,7 +115,7 @@ function FormFijo({ fijo, onListo }: { fijo?: PedidoFijo; onListo: () => void })
       <fieldset>
         <legend className="mb-1 text-[12.5px] font-medium text-tinta-suave">Días que no se entrega (feriado, cliente cerrado)</legend>
         <div className="flex flex-wrap items-center gap-2">
-          <input type="date" min={aFechaInput(new Date().toISOString())} value={diaSaltar} onChange={(e) => setDiaSaltar(e.target.value)} className={INPUT + " w-44"} aria-label="Día que no se entrega" />
+          <input type="date" min={aFechaInput(new Date().toISOString())} value={diaSaltar} onChange={(e) => setDiaSaltar(e.target.value)} className={INPUT.replace("w-full", "w-44")} aria-label="Día que no se entrega" />
           <Boton onClick={() => { if (diaSaltar && !saltar.includes(diaSaltar)) setSaltar((s) => [...s, diaSaltar].sort()); setDiaSaltar(""); }}>Saltar ese día</Boton>
           {saltar.filter((d) => d >= hoy).map((d) => (
             <button key={d} type="button" onClick={() => setSaltar((s) => s.filter((x) => x !== d))} className="rounded bg-[#eef0ea] px-2 py-1 text-[12.5px]" aria-label={`Quitar ${d}`}>

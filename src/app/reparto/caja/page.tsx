@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Cargando, Pantalla, Tarjeta, Titulo } from "@/components/ui";
 import { mismoDia } from "@/lib/calculos";
@@ -73,7 +74,10 @@ export default function Caja() {
         <button type="submit" className="toque h-12 rounded-[14px] bg-tinta px-5 text-[15px] font-semibold text-crema">Anotar</button>
       </form>
 
-      <button type="button" onClick={salir} className="toque mt-10 w-full rounded-[16px] py-3.5 text-[14.5px] font-medium text-deuda">
+      <Link href="/reparto/resumen" className="toque mt-8 flex h-12 items-center justify-center rounded-[16px] bg-tinta text-[15px] font-semibold text-crema">
+        Ver el resumen del día
+      </Link>
+      <button type="button" onClick={salir} className="toque mt-3 w-full rounded-[16px] py-3.5 text-[14.5px] font-medium text-deuda">
         Cerrar sesión
       </button>
     </Pantalla>

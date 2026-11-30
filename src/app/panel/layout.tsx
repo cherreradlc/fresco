@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { abrirGuia } from "@/components/Guia";
 import Logo from "@/components/Logo";
@@ -19,7 +19,13 @@ import { useAcceso } from "@/lib/sesion";
 
 type Item = { href: string; label: string; icono: Parameters<typeof Icono>[0]["nombre"] };
 const MENU: { grupo: string; items: Item[] }[] = [
-  { grupo: "", items: [{ href: "/panel", label: "Inicio", icono: "inicio" }] },
+  {
+    grupo: "",
+    items: [
+      { href: "/panel", label: "Inicio", icono: "inicio" },
+      { href: "/panel/dia", label: "Resumen del día", icono: "check" },
+    ],
+  },
   {
     grupo: "Ventas",
     items: [
@@ -57,7 +63,6 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   const usuario = useAcceso(["admin"]);
   const { salir } = useDatos();
   const ruta = usePathname();
-  const router = useRouter();
   const [menu, setMenu] = useState(false);
 
   // la guía abre el menú en el celular para mostrar cada sección
@@ -86,7 +91,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         <button
           type="button"
           data-guia="ayuda"
-          onClick={() => (ruta === "/panel" ? abrirGuia() : router.push("/panel?guia=1"))}
+          onClick={abrirGuia}
           aria-label="Ver la guía de uso"
           className="flex h-8 items-center gap-1.5 rounded-full border border-white/25 px-2.5 text-[13px] text-white/90 hover:bg-white/10"
         >

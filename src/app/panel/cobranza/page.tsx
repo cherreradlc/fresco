@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Campo, Encabezado, INPUT, Kpi, Modal, PieForm, Pill, TD, TDN, TH, THN, TOTAL, Tabla, fechaTabla, numero } from "@/components/panel";
 import { Icono } from "@/components/ui";
@@ -31,10 +32,11 @@ export default function Cobranza() {
 
   return (
     <>
+      <GuiaPagina pagina="cobranza" />
       <Encabezado ruta="Ventas › Cobranza" titulo="Cobranza">
         <Boton onClick={() => descargar("por-cobrar.csv", csv([["Cliente", "0-7 días", "8-15 días", "16-30 días", "+30 días", "Total"], ...lista.map((x) => [x.cliente.nombre, ...tramos(x.cliente.id), x.monto])]))}>⬇ Exportar a Excel</Boton>
       </Encabezado>
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div data-guia="kpis" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi etiqueta="Total por cobrar" valor={pesos(total)} detalle={`${lista.length} clientes`} tono="deuda" />
         <Kpi etiqueta="Fuera de plazo" valor={pesos(vencidos.reduce((s, x) => s + x.monto, 0))} detalle={`${vencidos.length} clientes`} tono="deuda" />
         <Kpi etiqueta="Más de 15 días" valor={pesos(totales[2] + totales[3])} tono="yema" />

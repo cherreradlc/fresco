@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Caja, Campo, Encabezado, FILA, INPUT, Modal, PieForm, Pill, TD, TH, Tabla } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
@@ -28,6 +29,7 @@ export default function Usuarios() {
 
   return (
     <>
+      <GuiaPagina pagina="usuarios" />
       <Encabezado ruta="Administración › Usuarios y permisos" titulo="Usuarios y permisos">
         <Boton tipo="primario" onClick={() => setAbierto("nuevo")}>+ Agregar persona</Boton>
       </Encabezado>
@@ -45,7 +47,7 @@ export default function Usuarios() {
         </tbody>
       </Tabla>
 
-      <Caja titulo="Qué puede hacer cada uno" className="mt-5" sinPadding>
+      <Caja titulo="Qué puede hacer cada uno" className="mt-5" sinPadding guia="permisos">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-[13.5px]">
             <thead><tr><th className={TH}>Acción</th><th className={TH + " text-center"}>Administrador</th><th className={TH + " text-center"}>Repartidor</th></tr></thead>

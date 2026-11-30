@@ -1,5 +1,6 @@
 "use client";
 
+import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Campo, Encabezado, FILA, INPUT, Modal, PieForm, TD, TDN, TH, THN, TOTAL, Tabla, aFechaInput, deFechaInput, fechaTabla, numero } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
@@ -15,6 +16,7 @@ export default function Gastos() {
 
   return (
     <>
+      <GuiaPagina pagina="gastos" />
       <Encabezado ruta="Finanzas › Gastos" titulo="Gastos">
         <Boton onClick={() => descargar("gastos.csv", csv([["Fecha", "Categoría", "Monto", "Nota", "Anotó"], ...lista.map((g) => [fechaCL(g.fecha), g.categoria, g.monto, g.nota, nombre(g.creadoPor)])]))}>⬇ Exportar a Excel</Boton>
         <Boton tipo="primario" onClick={() => setAbierto("nuevo")}>+ Anotar gasto</Boton>
