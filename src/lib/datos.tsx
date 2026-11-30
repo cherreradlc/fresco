@@ -281,7 +281,11 @@ export function DatosProvider({ children }: { children: ReactNode }) {
       if (col !== "historial") for (const id of previos.keys()) if (!siguen.has(id)) ops.push((b) => b.delete(doc(db, col, id)));
     }
     if (antes.ultimoRespaldo !== despues.ultimoRespaldo || antes.historico !== despues.historico || antes.bodega !== despues.bodega) {
-      ops.push((b) => b.set(doc(db, "config", "general"), { ultimoRespaldo: despues.ultimoRespaldo ?? null, historico: despues.historico, bodega: despues.bodega ?? null }, { merge: true }));
+      const cfg: Record<string, unknown> = {};
+      if (antes.ultimoRespaldo !== despues.ultimoRespaldo) cfg.ultimoRespaldo = despues.ultimoRespaldo ?? null;
+      if (antes.historico !== despues.historico) cfg.historico = despues.historico;
+      if (antes.bodega !== despues.bodega) cfg.bodega = despues.bodega ?? null;
+      ops.push((b) => b.set(doc(db, "config", "general"), cfg, { merge: true }));
     }
     // una tanda tiene como máximo 500 escrituras
     for (let i = 0; i < ops.length; i += 450) {

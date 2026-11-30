@@ -16,6 +16,8 @@ const QUE_PUEDE: [string, boolean, boolean][] = [
   ["Agregar un cliente nuevo", true, true],
   ["Anotar bencina y mermas", true, true],
   ["Ver su caja del día", true, true],
+  ["Elegir si la ruta sale de la bodega o de donde está", true, true],
+  ["Cambiar la dirección de la bodega", true, false],
   ["Cambiar precios de venta", true, false],
   ["Ver costos, ganancias y reportes", true, false],
   ["Ingresar y corregir compras", true, false],

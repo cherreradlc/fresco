@@ -48,6 +48,8 @@ export default function MapaRuta({
   onToque: (pedidoId: string) => void;
 }) {
   const { datos, usuario, ubicarCliente } = useDatos();
+  // desde dónde sale: lo último que eligió hoy, o la bodega si hay
+  const [salida, setSalida] = useState<"bodega" | "yo">(ruta?.desde ?? (datos.bodega ? "bodega" : "yo"));
   const [estado, setEstado] = useState("");
   const [trabajando, setTrabajando] = useState(false);
   const [yo, setYo] = useState<Yo | null>(null);
@@ -238,21 +240,36 @@ export default function MapaRuta({
             {modo !== "completa" && pendientes[0] && <Proxima pedido={pendientes[0]} yo={yo} lugar={lugar(pendientes[0])} nombre={cliente(pendientes[0].clienteId)?.nombre ?? ""} direccion={cliente(pendientes[0].clienteId)?.direccion ?? ""} onEntregar={() => { setModo("completa"); onToque(pendientes[0].id); }} />}
           </Mapa>
           <Ubicacion permiso={permiso} onActivar={activarUbicacion} />
+          {/* desde dónde sale la ruta: la bodega (la pone el administrador) o donde está el repartidor ahora */}
+          <fieldset className="mt-3">
+            <legend className="mb-1.5 text-[14px] font-medium">¿Desde dónde sales?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" aria-pressed={salida === "bodega"} disabled={!datos.bodega} onClick={() => setSalida("bodega")}
+                className={`toque flex min-h-14 flex-col items-start justify-center rounded-[14px] px-3.5 py-2 text-left disabled:opacity-50 ${salida === "bodega" ? "bg-tinta text-crema" : "border border-linea bg-white"}`}>
+                <span className="text-[14.5px] font-semibold"><span aria-hidden="true">🏠 </span>Bodega</span>
+                <span className={`w-full truncate text-[12px] ${salida === "bodega" ? "opacity-80" : "text-tinta-suave"}`}>{datos.bodega?.direccion ?? "Sin dirección todavía"}</span>
+              </button>
+              <button type="button" aria-pressed={salida === "yo"} disabled={permiso === "insegura" || permiso === "no-hay" || permiso === "bloqueada"} onClick={() => setSalida("yo")}
+                className={`toque flex min-h-14 flex-col items-start justify-center rounded-[14px] px-3.5 py-2 text-left disabled:opacity-50 ${salida === "yo" ? "bg-[#2c7be5] text-white" : "border border-linea bg-white"}`}>
+                <span className="text-[14.5px] font-semibold"><span aria-hidden="true">📍 </span>Donde estoy</span>
+                <span className={`text-[12px] ${salida === "yo" ? "opacity-85" : "text-tinta-suave"}`}>Mi ubicación actual</span>
+              </button>
+            </div>
+            {!datos.bodega && (
+              <p className="mt-1.5 text-[13px] text-tinta-suave">
+                {usuario?.rol === "admin" ? "Pon la dirección de la bodega en Panel › Punto de partida." : "Un administrador todavía no pone la dirección de la bodega."}
+              </p>
+            )}
+          </fieldset>
           {ruta && pendientes.length > 0 && (
             <p className="cifra mt-2 text-[13.5px] text-tinta-suave">
-              {ruta.km.toFixed(1).replace(".", ",")} km{ruta.minutos ? ` · unos ${ruta.minutos} min manejando` : ""} · siguiente: <strong className="text-tinta">{cliente(pendientes[0].clienteId)?.nombre}</strong>
+              {ruta.km.toFixed(1).replace(".", ",")} km{ruta.minutos ? ` · unos ${ruta.minutos} min manejando` : ""} · desde {ruta.desde === "bodega" ? "la bodega" : "tu ubicación"} · siguiente: <strong className="text-tinta">{cliente(pendientes[0].clienteId)?.nombre}</strong>
             </p>
           )}
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" disabled={trabajando || !pendientes.length} onClick={() => calcular("bodega")}
-              className="toque h-12 rounded-[14px] bg-palta text-[14.5px] font-semibold text-crema disabled:opacity-50">
-              {ruta ? "Reordenar desde bodega" : "Ordenar mi ruta"}
-            </button>
-            <button type="button" disabled={trabajando || !pendientes.length || permiso === "insegura" || permiso === "no-hay" || permiso === "bloqueada"} onClick={() => calcular("yo")}
-              className="toque h-12 rounded-[14px] border border-linea bg-white text-[14.5px] font-semibold disabled:opacity-50">
-              Desde donde estoy
-            </button>
-          </div>
+          <button type="button" disabled={trabajando || !pendientes.length} onClick={() => calcular(salida)}
+            className="toque mt-2 h-12 w-full rounded-[14px] bg-palta text-[15px] font-semibold text-crema disabled:opacity-50">
+            {ruta ? "Volver a ordenar mi ruta" : "Ordenar mi ruta"}
+          </button>
           {estado && <p className="mt-2 text-[13.5px] text-tinta-suave" role="status">{estado}</p>}
           {sinLugar.length > 0 && !trabajando && (
             <p className="mt-2 text-[13.5px] text-[#8a5c00]">
@@ -322,3 +339,4 @@ function Proxima({ yo, lugar, nombre, direccion, onEntregar }: { pedido: Pedido;
     </div>
   );
 }
+

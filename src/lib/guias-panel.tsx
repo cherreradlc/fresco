@@ -79,7 +79,7 @@ export const GUIAS_PANEL = {
   ],
   negocio: [
     { titulo: "Punto de partida", texto: "Desde aquí sale el repartidor cada mañana. El mapa de su ruta ordena las entregas partiendo de este lugar." },
-    { objetivo: "bodega", titulo: "Escribe la dirección y ubícala", texto: <>Toca <strong>Buscar en el mapa</strong>. Si el punto no quedó justo, arrástralo al lugar correcto y guarda. Lo mismo se puede hacer en la ficha de cada cliente.</> },
+    { objetivo: "bodega", titulo: "Escribe la dirección y ubícala", texto: <>Toca <strong>Buscar en el mapa</strong>. Si el punto no quedó justo, arrástralo al lugar correcto y guarda. Lo mismo se puede hacer en la ficha de cada cliente. Si la bodega cambia de lugar, cámbiala aquí: el repartidor la ve en su ruta y elige si sale desde ella o desde donde está.</> },
     cierre("el punto de partida"),
   ],
   usuarios: [
