@@ -95,6 +95,12 @@ service cloud.firestore {
       allow write: if admin();
     }
 
+    // la pantalla de ingreso lee los nombres de los administradores antes de entrar
+    match /publico/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
     // el historial solo crece, y cada uno firma con su propio correo
     match /historial/{id} {
       allow read: if admin();

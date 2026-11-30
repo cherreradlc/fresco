@@ -30,6 +30,12 @@ function base() {
   return { auth: getAuth(), db: getFirestore() };
 }
 
+/** la lista que muestra la pantalla de ingreso: solo nombre y correo de los administradores con acceso */
+async function publicarAdmins(db: ReturnType<typeof getFirestore>) {
+  const admins = await db.collection("usuarios").where("rol", "==", "admin").where("activo", "==", true).get();
+  await db.doc("publico/ingreso").set({ admins: admins.docs.map((d) => ({ nombre: d.data().nombre, correo: d.id })) });
+}
+
 const error = (texto: string, estado = 400) => Response.json({ ok: false, error: texto }, { status: estado });
 
 export async function POST(req: Request) {
@@ -87,6 +93,7 @@ export async function POST(req: Request) {
         subject: "Tu acceso a Fresco",
         text: `Hola ${nombre.split(" ")[0]}:\n\nTe dieron acceso como administrador a Fresco. Para crear tu contraseña abre este link:\n\n${link}\n\nDespués entra con tu correo y esa contraseña${process.env.APP_URL ? ` en ${process.env.APP_URL}` : ""}.\n`,
       });
+    await publicarAdmins(db);
     await anotar(`Agregó al administrador ${nombre} (${correo})`);
     return Response.json({ ok: true, id: correo });
   }
@@ -114,6 +121,7 @@ export async function POST(req: Request) {
     }
     if (cuenta) await auth.updateUser(cuenta.uid, { disabled: !activo });
     await db.doc(`usuarios/${id}`).update({ activo });
+    if (otro.rol === "admin") await publicarAdmins(db);
     await anotar(`${activo ? "Dio" : "Quitó el"} acceso a ${otro.nombre}`);
     return Response.json({ ok: true });
   }
@@ -121,6 +129,7 @@ export async function POST(req: Request) {
   if (b.accion === "editar") {
     const nombre = String(b.nombre ?? otro.nombre).trim();
     await db.doc(`usuarios/${id}`).update({ nombre });
+    if (otro.rol === "admin") await publicarAdmins(db);
     await anotar(`Editó a ${nombre}`);
     return Response.json({ ok: true });
   }

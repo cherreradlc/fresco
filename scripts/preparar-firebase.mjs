@@ -36,6 +36,10 @@ for (const p of personas) {
   console.log(`\nAdministrador: ${nombre} <${correo}>\n  Link para crear su contraseña:\n  ${link}`);
 }
 
+// la pantalla de ingreso muestra los nombres de los administradores para elegir
+const admins = await db.collection("usuarios").where("rol", "==", "admin").where("activo", "==", true).get();
+await db.doc("publico/ingreso").set({ admins: admins.docs.map((d) => ({ nombre: d.data().nombre, correo: d.id })) });
+
 const hay = await db.collection("productos").limit(1).get();
 if (hay.empty) {
   const productos = [
