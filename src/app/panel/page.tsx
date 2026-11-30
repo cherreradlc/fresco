@@ -16,7 +16,8 @@ export default function Inicio() {
   const hoy = resultado(datos, inv, inicioDelDia(), finDelDia());
   const mes = resultado(datos, inv, inicioDelMes(), finDelDia());
   const valorInventario = datos.productos.reduce((s, p) => s + Math.max(0, p.stock) * p.costo, 0);
-  const entregas = datos.pedidos.filter((p) => mismoDia(p.fecha));
+  const hoy0 = inicioDelDia();
+  const entregas = datos.pedidos.filter((p) => mismoDia(p.fecha) || (!p.entregado && new Date(p.fecha) < hoy0));
   const cliente = (id: string) => datos.clientes.find((c) => c.id === id);
   const nombre = (id?: string) => datos.usuarios.find((u) => u.id === id)?.nombre.split(" ")[0] ?? "—";
 
@@ -31,7 +32,7 @@ export default function Inicio() {
 
   // lo que necesita atención
   const alertas = [
-    ...datos.productos.filter((p) => p.disponible && p.stock <= p.alerta).map((p) => ({ texto: `Queda poco: ${p.nombre} (${cantidad(p.stock, p.unidad)})`, href: "/panel/compras", tono: "yema" as const })),
+    ...datos.productos.filter((p) => p.disponible && p.stock <= p.alerta && datos.compras.some((c) => c.productoId === p.id)).map((p) => ({ texto: `Queda poco: ${p.nombre} (${cantidad(p.stock, p.unidad)})`, href: "/panel/compras", tono: "yema" as const })),
     ...deudores(datos)
       .filter((x) => diasDesde(x.desde) > (x.cliente.plazo ?? 7))
       .map((x) => ({ texto: `${x.cliente.nombre} pasó su plazo: debe ${pesos(x.monto)} hace ${diasDesde(x.desde)} días`, href: "/panel/cobranza", tono: "deuda" as const })),
@@ -111,7 +112,7 @@ export default function Inicio() {
                   <td className={TDN}>{pesos(totalPedido(p))}</td>
                   <td className={TD}>{nombre(p.repartidorId)}</td>
                   <td className={TD}>
-                    {p.entregado ? <Pill tono="ok">Entregado</Pill> : <Pill tono="yema">En ruta</Pill>}{" "}
+                    {p.entregado ? <Pill tono="ok">Entregado</Pill> : new Date(p.fecha) < hoy0 ? <Pill tono="deuda">Atrasado</Pill> : <Pill tono="yema">En ruta</Pill>}{" "}
                     {deudaPedido(p) > 0 && <Pill tono="deuda">Debe</Pill>}
                   </td>
                 </tr>

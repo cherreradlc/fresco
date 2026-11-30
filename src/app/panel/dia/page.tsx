@@ -43,7 +43,7 @@ export default function ResumenDia() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.5fr_1fr]">
         <div data-guia="entregas">
-          <h2 className="mb-2 text-[14px] font-semibold">Ventas del día</h2>
+          <h2 className="mb-2 text-[14px] font-semibold">Pedidos del día</h2>
           <Tabla vacia={r.pedidos.length === 0 && "No hubo ventas para este día."}>
             <thead><tr><th className={TH}>N°</th><th className={TH}>Cliente</th><th className={THN}>Total</th><th className={THN}>Pagó</th><th className={THN}>Debe</th><th className={TH}>Estado</th></tr></thead>
             <tbody>
@@ -59,7 +59,7 @@ export default function ResumenDia() {
               ))}
             </tbody>
             {r.pedidos.length > 0 && (
-              <tfoot><tr className={TOTAL}><td className={TD} colSpan={2}>{r.pedidos.length} ventas</td><td className={TDN}>{pesos(r.pedidos.reduce((s, p) => s + totalPedido(p), 0))}</td><td className={TDN}>{pesos(r.pedidos.reduce((s, p) => s + p.pagado, 0))}</td><td className={TDN}>{pesos(r.pedidos.reduce((s, p) => s + deudaPedido(p), 0))}</td><td className={TD} /></tr></tfoot>
+              <tfoot><tr className={TOTAL}><td className={TD} colSpan={2}>{r.pedidos.length} pedidos</td><td className={TDN}>{pesos(r.pedidos.reduce((s, p) => s + totalPedido(p), 0))}</td><td className={TDN}>{pesos(r.pedidos.reduce((s, p) => s + p.pagado, 0))}</td><td className={TDN}>{pesos(r.pedidos.reduce((s, p) => s + deudaPedido(p), 0))}</td><td className={TD} /></tr></tfoot>
             )}
           </Tabla>
         </div>
@@ -70,33 +70,31 @@ export default function ResumenDia() {
               {r.porPersona.length === 0 ? (
                 <p className="px-4 py-4 text-[13.5px] text-tinta-suave">Nadie cobró este día.</p>
               ) : (
-                <table className="w-full text-[13.5px]">
-                  <thead><tr><th className={TH}>Persona</th><th className={THN}>Efectivo</th><th className={THN}>Gastos</th><th className={THN}>Debe entregar</th></tr></thead>
-                  <tbody>
-                    {r.porPersona.map((x) => (
-                      <tr key={x.usuario.id}>
-                        <td className={TD}>{x.usuario.nombre.split(" ")[0]}<span className="block text-[12px] text-tinta-suave">{x.total ? `${x.entregas} de ${x.total} entregas` : "—"}{x.transferencia ? ` · 📲 ${pesos(x.transferencia)}` : ""}</span></td>
-                        <td className={TDN}>{pesos(x.efectivo)}</td>
-                        <td className={TDN}>{x.gastos ? pesos(x.gastos) : "—"}</td>
-                        <td className={TDN + " font-semibold"}>
-                          {pesos(x.entregar)}
-                          {/* lo que avisó que entregó: el administrador confirma que lo recibió */}
-                          {x.rendiciones.map((r) =>
-                            r.recibida ? (
-                              <span key={r.id} className="mt-1 block text-[12px] font-normal text-palta">✓ Recibido {pesos(r.monto)}</span>
-                            ) : (
-                              <button key={r.id} type="button" onClick={() => { recibirRendicion(r.id); avisar(`✓ Recibiste ${pesos(r.monto)} de ${x.usuario.nombre.split(" ")[0]}`); }}
-                                className="mt-1 block w-full rounded-md bg-yema px-2 py-1 text-[12.5px] font-semibold text-tinta">
-                                Recibí {pesos(r.monto)}
-                              </button>
-                            ),
-                          )}
-                          {x.porRendir > 0 && x.rendido > 0 && <span className="mt-1 block text-[12px] font-normal text-deuda">Faltan {pesos(x.porRendir)}</span>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ul className="divide-y divide-[#eef0ea]">
+                  {r.porPersona.map((x) => (
+                    <li key={x.usuario.id} className="px-4 py-3">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-[14px] font-semibold">{x.usuario.nombre}</span>
+                        <span className="cifra text-[15px] font-semibold">{pesos(x.entregar)}</span>
+                      </div>
+                      <p className="cifra mt-0.5 text-[12.5px] text-tinta-suave">
+                        {x.total ? `${x.entregas} de ${x.total} entregas · ` : ""}efectivo {pesos(x.efectivo)}{x.gastos ? ` − gastos ${pesos(x.gastos)}` : ""}{x.transferencia ? ` · transferencias ${pesos(x.transferencia)}` : ""}
+                      </p>
+                      {/* lo que avisó que entregó: el administrador confirma que lo recibió */}
+                      {x.rendiciones.map((rr) =>
+                        rr.recibida ? (
+                          <p key={rr.id} className="cifra mt-1.5 text-[13px] text-palta">✓ Recibiste {pesos(rr.monto)}</p>
+                        ) : (
+                          <button key={rr.id} type="button" onClick={() => { recibirRendicion(rr.id); avisar(`✓ Recibiste ${pesos(rr.monto)} de ${x.usuario.nombre.split(" ")[0]}`); }}
+                            className="mt-2 flex h-10 w-full items-center justify-center rounded-md bg-yema text-[13.5px] font-semibold text-tinta">
+                            {x.usuario.nombre.split(" ")[0]} entregó {pesos(rr.monto)}: confirmar que lo recibí
+                          </button>
+                        ),
+                      )}
+                      {x.porRendir > 0 && <p className="cifra mt-1 text-[12.5px] text-[#8a5c00]">{x.rendido > 0 ? `Faltan ${pesos(x.porRendir)} por entregar` : "Todavía no avisa que entregó la caja"}</p>}
+                    </li>
+                  ))}
+                </ul>
               )}
             </Caja>
           </div>
@@ -123,7 +121,7 @@ export default function ResumenDia() {
             <Caja titulo="Mañana">
               {r.deManana.length === 0 ? <p className="text-[13.5px] text-tinta-suave">Todavía no hay pedidos para mañana.</p> : (
                 <>
-                  <p className="text-[14px]"><strong>{r.deManana.length} entregas</strong>: {r.deManana.map((p) => cliente(p.clienteId)).join(", ")}</p>
+                  <p className="text-[14px]"><strong>{r.deManana.length} {r.deManana.length === 1 ? "pedido" : "pedidos"}</strong>: {[...new Set(r.deManana.map((p) => p.clienteId))].map((id) => { const n = r.deManana.filter((p) => p.clienteId === id).length; return cliente(id) + (n > 1 ? ` (${n})` : ""); }).join(", ")}</p>
                   <p className="cifra mt-1 text-[14px] text-tinta-suave">Carga: {r.cargaManana.map((x) => `${x.producto.emoji} ${cantidad(x.n, x.producto.unidad)}`).join("  ")}</p>
                 </>
               )}

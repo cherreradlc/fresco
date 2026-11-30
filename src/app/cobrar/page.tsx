@@ -75,15 +75,13 @@ export default function Cobrar() {
                       setAbriendo(null);
                     }}
                   >
-                    <input
-                      inputMode="numeric"
-                      value={monto}
-                      onChange={(e) => setMonto(e.target.value)}
-                      aria-label="Monto pagado"
-                      className="cifra min-w-0 flex-1 rounded-[14px] border border-linea px-4 text-[16px] outline-none focus:border-palta"
-                    />
+                    <label className="flex min-w-0 flex-1 items-center gap-1 rounded-[14px] border border-linea px-3 focus-within:border-palta">
+                      <span className="sr-only">Monto que pagó</span>
+                      <span className="text-tinta-suave">$</span>
+                      <input inputMode="numeric" value={monto} onChange={(e) => setMonto(e.target.value.replace(/\D/g, ""))} className="cifra w-full min-w-0 bg-transparent py-3 text-[16px] outline-none" />
+                    </label>
                     <button type="submit" value="efectivo" className="toque h-12 rounded-[14px] bg-palta px-3.5 text-[14px] font-semibold text-crema">Efectivo</button>
-                    <button type="submit" value="transferencia" className="toque h-12 rounded-[14px] bg-tinta px-3.5 text-[14px] font-semibold text-crema">Transf.</button>
+                    <button type="submit" value="transferencia" className="toque h-12 rounded-[14px] bg-tinta px-3.5 text-[14px] font-semibold text-crema">Transferencia</button>
                   </form>
                 )}
               </Tarjeta>

@@ -53,7 +53,7 @@ export default function Ruta() {
   const deHoy = datos.pedidos.filter((p) => mios(p) && (mismoDia(p.fecha) || (!p.entregado && new Date(p.fecha) < inicioHoy)));
   // en el orden de la ruta, si ya se calculó; lo que no está en ella va al final
   const posicion = (par: Parada) => Math.min(...par.pedidos.map((p) => { const k = ruta?.ids.indexOf(p.id) ?? -1; return k < 0 ? 999 : k; }));
-  const pendientes = agrupar(deHoy.filter((p) => !p.entregado)).sort((a, b) => Number(b.atrasado) - Number(a.atrasado) || posicion(a) - posicion(b));
+  const pendientes = agrupar(deHoy.filter((p) => !p.entregado)).sort((a, b) => (ruta ? posicion(a) - posicion(b) : Number(b.atrasado) - Number(a.atrasado)) || posicion(a) - posicion(b));
   const listas = agrupar(deHoy.filter((p) => p.entregado));
   const manana = new Date();
   manana.setDate(manana.getDate() + 1);
@@ -74,7 +74,7 @@ export default function Ruta() {
     setAbierto(null);
     setParte(null);
     const queda = deuda(par.pedidos) - monto;
-    avisar(`✓ Entregado a ${nombre.split(" ")[0]}${monto > 0 ? ` · cobraste ${pesos(monto)}` : ""}${queda > 0 ? ` · debe ${pesos(queda)}` : ""}`, {
+    avisar(`✓ Entregado a ${nombre}${monto > 0 ? ` · cobraste ${pesos(monto)}` : ""}${queda > 0 ? ` · debe ${pesos(queda)}` : ""}`, {
       // un toque equivocado se arregla aquí mismo
       accion: { texto: "Deshacer", hacer: () => { reponer("pedidos", antes, `Deshizo la entrega a ${nombre}`); avisar("Listo, quedó como antes."); } },
     });
@@ -105,7 +105,7 @@ export default function Ruta() {
 
       {atrasados > 0 && (
         <p className="mt-3 rounded-[14px] bg-deuda-clara px-4 py-3 text-[14.5px] font-medium text-deuda" role="status">
-          ⏰ {atrasados === 1 ? "Hay 1 entrega atrasada" : `Hay ${atrasados} entregas atrasadas`} de días anteriores. Van primero en la lista.
+          ⏰ {atrasados === 1 ? "Hay 1 entrega atrasada" : `Hay ${atrasados} entregas atrasadas`} de días anteriores. Están marcadas en la lista.
         </p>
       )}
 
@@ -162,7 +162,7 @@ export default function Ruta() {
                   {lineas(par.pedidos).map(({ pr, n }, k) => (
                     <span key={k} className="mr-3 inline-block whitespace-nowrap"><span aria-hidden="true">{pr?.emoji} </span>{cantidad(n, pr?.unidad ?? "")}<span className="sr-only"> de {pr?.nombre}</span></span>
                   ))}
-                  {par.pedidos.length > 1 && <span className="text-[13px] text-tinta-suave">({par.pedidos.length} pedidos juntos)</span>}
+                  {par.pedidos.length > 1 && <span className="block text-[13px] text-tinta-suave">{par.pedidos.length} pedidos de este cliente, se entregan juntos</span>}
                 </p>
                 <div className="mt-2 flex items-center justify-between">
                   <span className="cifra font-display text-[22px] font-semibold">{pesos(total(par.pedidos))}</span>
@@ -207,7 +207,7 @@ export default function Ruta() {
                           {(["efectivo", "transferencia"] as const).map((m) => (
                             <button key={m} type="button" disabled={!(Number(parte) > 0) || Number(parte) >= debe} onClick={() => cerrar(par, Number(parte), m)}
                               className={`toque h-12 rounded-[14px] text-[15px] font-semibold text-crema disabled:opacity-40 ${m === "efectivo" ? "bg-palta" : "bg-tinta"}`}>
-                              <span aria-hidden="true">{m === "efectivo" ? "💵 " : "📲 "}</span>{m === "efectivo" ? "En efectivo" : "Por transferencia"}
+                              <span aria-hidden="true">{m === "efectivo" ? "💵 " : "📲 "}</span>{m === "efectivo" ? "Efectivo" : "Transferencia"}
                             </button>
                           ))}
                         </div>

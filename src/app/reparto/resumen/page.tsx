@@ -46,10 +46,10 @@ export default function MiDia() {
 
       {/* la caja: lo más importante al terminar */}
       <Tarjeta fondo="bg-palta" className="entrar mt-4 border-0 text-crema">
-        <p className="text-[14px] opacity-85">{porRendir > 0 ? "Efectivo para entregar" : "Caja entregada"}</p>
-        <p className="cifra mt-1 font-display text-[40px] leading-none font-semibold">{pesos(porRendir)}</p>
+        <p className="text-[14px] opacity-85">{porRendir > 0 || !mia?.rendido ? "Efectivo para entregar" : "✓ Entregaste la caja"}</p>
+        <p className="cifra mt-1 font-display text-[40px] leading-none font-semibold">{pesos(porRendir > 0 || !mia?.rendido ? porRendir : mia.rendido)}</p>
         <p className="mt-2 text-[13.5px] opacity-85">
-          Cobraste {pesos(r.efectivo)} en efectivo − gastos {pesos(r.totalGastos)}{mia?.rendido ? ` − ya entregado ${pesos(mia.rendido)}` : ""}
+          Cobraste {pesos(r.efectivo)} en efectivo − gastos {pesos(r.totalGastos)}{mia?.rendido && porRendir > 0 ? ` − ya entregado ${pesos(mia.rendido)}` : ""}
         </p>
         {esHoy && soloYo && porRendir > 0 && (
           confirmando ? (

@@ -234,7 +234,7 @@ export default function NuevoPedido() {
         <dl className="cifra flex flex-col gap-1.5 text-[15px]">
           <div className="flex justify-between"><dt className="text-tinta-suave">Total</dt><dd className="font-display text-[20px] font-semibold">{pesos(total)}</dd></div>
           <div className="flex justify-between"><dt className="text-tinta-suave">Pagó</dt><dd className="font-semibold text-palta">{pesos(pagado)}</dd></div>
-          <div className="flex justify-between border-t border-linea pt-1.5"><dt className="text-tinta-suave">{pago === "fiado" && cuando === "manana" ? "Se cobra al entregar" : "Queda debiendo"}</dt><dd className={`font-semibold ${debe > 0 ? "text-deuda" : ""}`}>{pesos(debe)}</dd></div>
+          <div className="flex justify-between border-t border-linea pt-1.5"><dt className="text-tinta-suave">{pago === "fiado" && cuando === "manana" ? "Se cobra al entregar" : "Queda debiendo"}</dt><dd className={`font-semibold ${debe > 0 && !(pago === "fiado" && cuando === "manana") ? "text-deuda" : ""}`}>{pesos(debe)}</dd></div>
         </dl>
       </Tarjeta>
 

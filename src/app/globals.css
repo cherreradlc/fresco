@@ -147,3 +147,8 @@ body {
     display: none !important;
   }
 }
+@media (max-width: 639px) {
+  .tabla-movil td:empty {
+    display: none;
+  }
+}

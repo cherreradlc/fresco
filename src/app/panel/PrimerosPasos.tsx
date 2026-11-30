@@ -22,7 +22,7 @@ export default function PrimerosPasos() {
     }
   });
   const pasos = [
-    { hecho: datos.productos.length > 0, titulo: "Revisa tus productos y precios", texto: "Paltas, huevos y queso ya vienen; cambia los precios a los tuyos.", href: "/panel/inventario" },
+    { hecho: datos.productos.length > 0 && (datos.historial.some((r) => /producto|precio/i.test(r.texto)) || datos.pedidos.length > 0), titulo: "Revisa tus productos y precios", texto: "Paltas, huevos y queso ya vienen; cambia los precios a los tuyos.", href: "/panel/inventario" },
     { hecho: datos.compras.length > 0, titulo: "Ingresa la mercadería que tienes hoy", texto: "Así parte el stock y la app sabe a cuánto la compraste.", href: "/panel/compras?nueva=1" },
     { hecho: datos.clientes.length > 0, titulo: "Agrega tus clientes", texto: "Con su WhatsApp, dirección y si compran por mayor.", href: "/panel/clientes" },
     { hecho: !!datos.bodega, titulo: "Pon el punto de partida de la ruta", texto: "La dirección desde donde sale el repartidor.", href: "/panel/negocio" },

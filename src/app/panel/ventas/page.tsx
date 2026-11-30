@@ -118,7 +118,7 @@ export default function Ventas() {
       <Tabla vacia={lista.length === 0 && "No hay pedidos con estos filtros."}>
         <thead>
           <tr>
-            <th className={TH}>N°</th><ThOrden campo="fecha" orden={orden} onOrden={setOrden}>Fecha</ThOrden><ThOrden campo="cliente" orden={orden} onOrden={setOrden}>Cliente</ThOrden><th className={TH}>Detalle</th>
+            <th className={TH}>N°</th><ThOrden campo="fecha" orden={orden} onOrden={setOrden}>Fecha</ThOrden><ThOrden campo="cliente" orden={orden} onOrden={setOrden}>Cliente</ThOrden><th className={TH} data-movil="ocultar">Detalle</th>
             <ThOrden campo="total" orden={orden} onOrden={setOrden} numero>Total</ThOrden><th className={THN} data-movil="ocultar">Costo</th><ThOrden campo="ganancia" orden={orden} onOrden={setOrden} numero movil="ocultar">Ganancia</ThOrden><ThOrden campo="saldo" orden={orden} onOrden={setOrden} numero>Saldo</ThOrden><th className={TH}>Estado</th>
           </tr>
         </thead>
