@@ -5,7 +5,7 @@ import { Boton, Campo, Encabezado, FILA, Filtros, INPUT, Modal, Pill, TD, TDN, T
 import { useDatos } from "@/lib/datos";
 import { csv, descargar, fechaCL } from "@/lib/finanzas";
 import { gananciaPedido } from "@/lib/inventario";
-import { deudaPedido, pesos, totalPedido, type Pedido } from "@/lib/tipos";
+import { deudaPedido, numeroVenta, pesos, totalPedido, type Pedido } from "@/lib/tipos";
 import FormVenta from "./FormVenta";
 
 /** Todas las ventas, con filtros, totales y ganancia por venta. Un clic abre la venta para corregirla. */
@@ -59,7 +59,7 @@ export default function Ventas() {
       csv([
         ["N°", "Fecha", "Cliente", "Detalle", "Total", "Costo", "Ganancia", "Pagado", "Saldo", "Entregada", "Repartidor"],
         ...lista.map((p) => [
-          p.id.toUpperCase(), fechaCL(p.fecha), cliente(p.clienteId)?.nombre, detalle(p), totalPedido(p), inv.costoPedido.get(p.id) ?? 0,
+          numeroVenta(p), fechaCL(p.fecha), cliente(p.clienteId)?.nombre, detalle(p), totalPedido(p), inv.costoPedido.get(p.id) ?? 0,
           gananciaPedido(inv, p), p.pagado, deudaPedido(p), p.entregado ? "Sí" : "No", datos.usuarios.find((u) => u.id === p.repartidorId)?.nombre ?? "",
         ]),
       ]),
@@ -104,7 +104,7 @@ export default function Ventas() {
             const g = gananciaPedido(inv, p);
             return (
               <tr key={p.id} className={FILA} onClick={() => setAbierta(p)}>
-                <td className={TD + " font-medium text-palta"}>{p.id.toUpperCase()}</td>
+                <td className={TD + " font-medium text-palta"}>{numeroVenta(p)}</td>
                 <td className={TD + " cifra whitespace-nowrap"}>{fechaTabla(p.fecha)}</td>
                 <td className={TD + " whitespace-nowrap"}>{cliente(p.clienteId)?.nombre ?? "—"}</td>
                 <td className={TD + " max-w-72 truncate text-tinta-suave"} title={detalle(p)}>{detalle(p)}</td>
@@ -131,7 +131,7 @@ export default function Ventas() {
         )}
       </Tabla>
 
-      <Modal titulo={abierta === "nueva" ? "Nueva venta" : `Venta ${abierta ? abierta.id.toUpperCase() : ""}`} abierto={!!abierta} onCerrar={() => setAbierta(null)} ancho="max-w-3xl">
+      <Modal titulo={abierta === "nueva" ? "Nueva venta" : `Venta ${abierta ? numeroVenta(abierta) : ""}`} abierto={!!abierta} onCerrar={() => setAbierta(null)} ancho="max-w-3xl">
         {abierta && <FormVenta key={abierta === "nueva" ? "nueva" : abierta.id} pedido={abierta === "nueva" ? undefined : abierta} onListo={() => setAbierta(null)} />}
       </Modal>
     </>

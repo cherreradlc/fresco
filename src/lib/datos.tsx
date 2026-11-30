@@ -1,25 +1,42 @@
 "use client";
 
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { collection, doc, limit, onSnapshot, orderBy, query, writeBatch } from "firebase/firestore";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { datosDeEjemplo } from "./ejemplo";
 import { calcularInventario, type Inventario } from "./inventario";
-import type { Ajuste, Cliente, Compra, Datos, Gasto, MetodoPago, Pedido, Producto, Usuario } from "./tipos";
-import { totalPedido } from "./tipos";
+import { hayNube, nube } from "./nube";
+import type { Ajuste, Cliente, Compra, Datos, Gasto, MetodoPago, Pedido, PedidoFijo, Producto, Usuario } from "./tipos";
+import { diaClave, numeroVenta, precioPara, totalPedido } from "./tipos";
 
 /**
- * Por ahora todo vive en este navegador (localStorage). Las pantallas solo
- * hablan con este contexto, así que pasar a una base de datos en línea con
- * cuentas reales cambia este archivo y nada más.
+ * Todas las pantallas hablan solo con este contexto. Debajo hay dos formas de
+ * guardar:
+ *
+ * - En línea (Firebase): cuentas reales y una base compartida. Firestore
+ *   guarda una copia en el dispositivo, así se puede anotar sin señal y se
+ *   sube sola al volver.
+ * - Demostración (sin Firebase configurado): todo en este navegador, con
+ *   datos de ejemplo. Es la demo pública del portafolio.
+ *
+ * Cada acción arma el estado nuevo completo; después se compara con el
+ * anterior y solo se escriben los documentos que cambiaron. Así las acciones
+ * no saben cuál de las dos formas se está usando.
  *
  * Cada cambio queda en el historial con quién lo hizo, y una vez al día se
- * guarda una copia completa (las últimas 7) para poder volver atrás.
+ * guarda una copia completa en el dispositivo (las últimas 7).
  */
 
-const CLAVE = "fresco:datos:v5";
-const CLAVE_COPIAS = "fresco:copias:v5";
+const CLAVE = "fresco:datos:v6";
+const CLAVE_COPIAS = "fresco:copias:v6";
 const CLAVE_SESION = "fresco-sesion";
 
+/** las colecciones de la base, en el mismo orden que los campos de Datos */
+const COLECCIONES = ["productos", "clientes", "pedidos", "compras", "ajustes", "gastos", "usuarios", "fijos", "historial"] as const;
+type Coleccion = (typeof COLECCIONES)[number];
+
 export type Copia = { fecha: string; datos: Datos };
+export type Sync = { enLinea: boolean; pendiente: boolean; error: string };
 
 type Nuevo<T extends { id: string }> = Omit<T, "id"> & { id?: string };
 
@@ -29,6 +46,10 @@ type Acciones = {
   inv: Inventario;
   listo: boolean;
   usuario: Usuario | null;
+  /** en línea: el correo con que se entró, aunque no tenga acceso todavía */
+  cuenta: string | null;
+  enNube: boolean;
+  sync: Sync;
   entrar: (usuarioId: string) => void;
   salir: () => void;
 
@@ -53,6 +74,8 @@ type Acciones = {
   guardarGasto: (g: Nuevo<Gasto>) => void;
   borrarGasto: (id: string) => void;
   guardarUsuario: (u: Nuevo<Usuario>) => void;
+  guardarFijo: (f: Nuevo<PedidoFijo>) => void;
+  borrarFijo: (id: string) => void;
 
   copias: () => Copia[];
   restaurar: (d: Datos, motivo: string) => void;
@@ -64,7 +87,7 @@ const Ctx = createContext<Acciones | null>(null);
 
 const nuevoId = (p: string) => p + Math.random().toString(36).slice(2, 9);
 const ahora = () => new Date().toISOString();
-const VACIO: Datos = { productos: [], clientes: [], pedidos: [], compras: [], ajustes: [], gastos: [], usuarios: [], historial: [], historico: [] };
+const VACIO: Datos = { productos: [], clientes: [], pedidos: [], compras: [], ajustes: [], gastos: [], usuarios: [], fijos: [], historial: [], historico: [] };
 
 function leerCopias(): Copia[] {
   try {
@@ -84,23 +107,55 @@ function guardarCopiaDiaria(d: Datos) {
   } catch {}
 }
 
+/** lo que se guarda de cada documento (el stock y el costo se calculan, no se guardan) */
+function paraGuardar(col: Coleccion, x: { id: string }) {
+  if (col !== "productos") return x;
+  const { stock: _s, costo: _c, ...resto } = x as Producto;
+  void _s;
+  void _c;
+  return resto;
+}
+
+/** el orden en que llegan de la base */
+const ORDEN: Partial<Record<Coleccion, (a: never, b: never) => number>> = {
+  pedidos: (a: Pedido, b: Pedido) => b.fecha.localeCompare(a.fecha),
+  compras: (a: Compra, b: Compra) => b.fecha.localeCompare(a.fecha),
+  gastos: (a: Gasto, b: Gasto) => b.fecha.localeCompare(a.fecha),
+  ajustes: (a: Ajuste, b: Ajuste) => b.fecha.localeCompare(a.fecha),
+  historial: (a: { fecha: string }, b: { fecha: string }) => b.fecha.localeCompare(a.fecha),
+  clientes: (a: Cliente, b: Cliente) => a.nombre.localeCompare(b.nombre),
+};
+
 export function DatosProvider({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<Datos>(VACIO);
+  const baseRef = useRef<Datos>(VACIO);
   const [listo, setListo] = useState(false);
   const [sesion, setSesion] = useState<string | null>(null);
+  const [cuenta, setCuenta] = useState<string | null>(null);
+  const [sync, setSync] = useState<Sync>({ enLinea: true, pendiente: false, error: "" });
   // para firmar cada cambio sin rehacer todas las acciones cuando cambia la sesión
   const quien = useRef<string>("");
 
+  /** reemplaza el estado (y la referencia que leen las acciones) */
+  const poner = useCallback((n: Datos) => {
+    baseRef.current = n;
+    setBase(n);
+  }, []);
+
+  /* ---------------- cargar ---------------- */
+
+  // demostración: lo guardado en este navegador
   useEffect(() => {
+    if (hayNube) return;
     const t = setTimeout(() => {
       let d: Datos;
       try {
         const raw = localStorage.getItem(CLAVE);
-        d = raw ? (JSON.parse(raw) as Datos) : datosDeEjemplo();
+        d = raw ? { ...VACIO, ...(JSON.parse(raw) as Datos) } : datosDeEjemplo();
       } catch {
         d = datosDeEjemplo();
       }
-      setBase(d);
+      poner(d);
       guardarCopiaDiaria(d);
       try {
         setSesion(localStorage.getItem(CLAVE_SESION));
@@ -108,10 +163,10 @@ export function DatosProvider({ children }: { children: ReactNode }) {
       setListo(true);
     }, 0);
     return () => clearTimeout(t);
-  }, []);
+  }, [poner]);
 
   useEffect(() => {
-    if (!listo) return;
+    if (hayNube || !listo) return;
     try {
       localStorage.setItem(CLAVE, JSON.stringify(base));
     } catch {
@@ -119,19 +174,124 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     }
   }, [base, listo]);
 
-  const usuario = useMemo(() => base.usuarios.find((u) => u.id === sesion && u.activo) ?? null, [base.usuarios, sesion]);
+  // en línea: primero la cuenta, después cada colección en vivo
+  useEffect(() => {
+    if (!hayNube) return;
+    const { auth } = nube();
+    return onAuthStateChanged(auth, (u) => {
+      // solo cuentan los correos verificados: nadie puede hacerse pasar por otro
+      setCuenta(u?.email && u.emailVerified ? u.email.toLowerCase() : null);
+      if (!u?.emailVerified) {
+        poner(VACIO);
+        setListo(true);
+      } else setListo(false); // hasta que lleguen sus datos se ve la bienvenida
+    });
+  }, [poner]);
+
+  useEffect(() => {
+    if (!hayNube || !cuenta) return;
+    const { db } = nube();
+    const cargadas = new Set<string>();
+    const pendientes = new Set<string>();
+    const TOTAL = COLECCIONES.length; // el historial cuenta aunque no se pueda leer (repartidor)
+    const marcar = (col: string) => {
+      cargadas.add(col);
+      if (cargadas.size >= TOTAL) {
+        setListo(true);
+        guardarCopiaDiaria(baseRef.current);
+      }
+    };
+    const subs = COLECCIONES.map((col) =>
+      onSnapshot(
+        // del historial basta con lo más reciente
+        col === "historial" ? query(collection(db, col), orderBy("fecha", "desc"), limit(400)) : collection(db, col),
+        { includeMetadataChanges: true },
+        (snap) => {
+          const docs = snap.docs.map((d) => ({ ...d.data(), id: d.id })) as never[];
+          const orden = ORDEN[col];
+          if (orden) docs.sort(orden);
+          poner({ ...baseRef.current, [col]: docs });
+          if (snap.metadata.hasPendingWrites) pendientes.add(col);
+          else pendientes.delete(col);
+          setSync((s) => ({ ...s, pendiente: pendientes.size > 0 }));
+          marcar(col);
+        },
+        () => marcar(col), // sin permiso (el repartidor no lee el historial): se sigue igual
+      ),
+    );
+    const cfg = onSnapshot(doc(db, "config", "general"), (s) => {
+      const c = s.data() ?? {};
+      poner({ ...baseRef.current, ultimoRespaldo: c.ultimoRespaldo, ultimoRespaldoAuto: c.ultimoRespaldoAuto, historico: c.historico ?? [] });
+    }, () => {});
+    return () => {
+      subs.forEach((u) => u());
+      cfg();
+    };
+  }, [cuenta, poner]);
+
+  // con o sin señal
+  useEffect(() => {
+    const ver = () => setSync((s) => ({ ...s, enLinea: navigator.onLine }));
+    ver();
+    window.addEventListener("online", ver);
+    window.addEventListener("offline", ver);
+    return () => {
+      window.removeEventListener("online", ver);
+      window.removeEventListener("offline", ver);
+    };
+  }, []);
+
+  const usuario = useMemo(() => {
+    const id = hayNube ? cuenta : sesion;
+    return base.usuarios.find((u) => u.id === id && u.activo) ?? null;
+  }, [base.usuarios, sesion, cuenta]);
   useEffect(() => {
     quien.current = usuario?.id ?? "";
   }, [usuario]);
 
-  /** aplica un cambio y lo anota en el historial */
-  const cambiar = useCallback((fn: (d: Datos) => Datos, texto: string | ((d: Datos) => string)) => {
-    setBase((d) => {
-      const n = fn(d);
-      const t = typeof texto === "string" ? texto : texto(d);
-      return { ...n, historial: [{ id: nuevoId("r"), fecha: ahora(), usuarioId: quien.current, texto: t }, ...n.historial].slice(0, 500) };
-    });
+  /* ---------------- guardar ---------------- */
+
+  /** escribe en la base solo lo que cambió entre dos estados */
+  const escribir = useCallback((antes: Datos, despues: Datos) => {
+    if (!hayNube) return;
+    const { db } = nube();
+    const ops: ((b: ReturnType<typeof writeBatch>) => void)[] = [];
+    for (const col of COLECCIONES) {
+      const previos = new Map((antes[col] as { id: string }[]).map((x) => [x.id, x]));
+      const siguen = new Set<string>();
+      for (const x of despues[col] as { id: string }[]) {
+        siguen.add(x.id);
+        if (previos.get(x.id) !== x) ops.push((b) => b.set(doc(db, col, x.id), paraGuardar(col, x)));
+      }
+      // el historial solo crece: nunca se borra desde la app
+      if (col !== "historial") for (const id of previos.keys()) if (!siguen.has(id)) ops.push((b) => b.delete(doc(db, col, id)));
+    }
+    if (antes.ultimoRespaldo !== despues.ultimoRespaldo || antes.historico !== despues.historico) {
+      ops.push((b) => b.set(doc(db, "config", "general"), { ultimoRespaldo: despues.ultimoRespaldo ?? null, historico: despues.historico }, { merge: true }));
+    }
+    // una tanda tiene como máximo 500 escrituras
+    for (let i = 0; i < ops.length; i += 450) {
+      const b = writeBatch(db);
+      ops.slice(i, i + 450).forEach((op) => op(b));
+      // sin señal la promesa espera; el cambio ya quedó guardado en el dispositivo
+      b.commit().catch((e: { code?: string }) =>
+        setSync((s) => ({ ...s, error: e.code === "permission-denied" ? "No tienes permiso para ese cambio: no se guardó." : "No se pudo guardar el último cambio. Revisa la conexión." })),
+      );
+    }
   }, []);
+
+  /** aplica un cambio, lo anota en el historial y lo guarda */
+  const cambiar = useCallback(
+    (fn: (d: Datos) => Datos, texto: string | ((d: Datos) => string) | null) => {
+      const antes = baseRef.current;
+      const n = fn(antes);
+      const t = texto === null ? null : typeof texto === "string" ? texto : texto(antes);
+      const despues = t ? { ...n, historial: [{ id: nuevoId("r"), fecha: ahora(), usuarioId: quien.current, texto: t }, ...n.historial].slice(0, hayNube ? undefined : 500) } : n;
+      poner(despues);
+      escribir(antes, despues);
+    },
+    [poner, escribir],
+  );
 
   const entrar = useCallback((id: string) => {
     try {
@@ -140,6 +300,10 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     setSesion(id);
   }, []);
   const salir = useCallback(() => {
+    if (hayNube) {
+      signOut(nube().auth);
+      return;
+    }
     try {
       localStorage.removeItem(CLAVE_SESION);
     } catch {}
@@ -148,6 +312,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
 
   const nombreCliente = (d: Datos, id: string) => d.clientes.find((c) => c.id === id)?.nombre ?? "cliente";
   const nombreProducto = (d: Datos, id: string) => d.productos.find((c) => c.id === id)?.nombre ?? "producto";
+  const num = (d: Datos, id: string) => numeroVenta(d.pedidos.find((p) => p.id === id) ?? { id });
   const plata = (n: number) => "$" + Math.round(n).toLocaleString("es-CL");
 
   /* ---------------- ventas ---------------- */
@@ -156,29 +321,32 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     (p: Omit<Pedido, "id" | "creado">) => {
       const nuevo: Pedido = { ...p, id: nuevoId("p"), creado: ahora(), creadoPor: quien.current };
       if (nuevo.pagado > 0 && !nuevo.cobros) nuevo.cobros = [{ fecha: ahora(), monto: nuevo.pagado, metodo: p.metodo ?? "efectivo", usuarioId: quien.current }];
-      setBase((d) => ({
-        ...d,
-        pedidos: [nuevo, ...d.pedidos],
-        historial: [{ id: nuevoId("r"), fecha: ahora(), usuarioId: quien.current, texto: `Anotó una venta a ${nombreCliente(d, p.clienteId)} por ${plata(totalPedido(nuevo))}` }, ...d.historial],
-      }));
+      cambiar((d) => ({ ...d, pedidos: [nuevo, ...d.pedidos] }), (d) => `Anotó una venta a ${nombreCliente(d, p.clienteId)} por ${plata(totalPedido(nuevo))}`);
       return nuevo;
     },
-    [],
+    [cambiar],
   );
 
   const editarPedido = useCallback(
     (id: string, cambios: Partial<Pedido>) =>
-      cambiar((d) => ({ ...d, pedidos: d.pedidos.map((p) => (p.id === id ? { ...p, ...cambios } : p)) }), (d) => `Corrigió la venta ${id.toUpperCase()} de ${nombreCliente(d, d.pedidos.find((p) => p.id === id)?.clienteId ?? "")}`),
+      cambiar((d) => ({ ...d, pedidos: d.pedidos.map((p) => (p.id === id ? { ...p, ...cambios } : p)) }), (d) => `Corrigió la venta ${num(d, id)} de ${nombreCliente(d, d.pedidos.find((p) => p.id === id)?.clienteId ?? "")}`),
     [cambiar],
   );
 
   const borrarPedido = useCallback(
     (id: string) =>
       cambiar(
-        (d) => ({ ...d, pedidos: d.pedidos.filter((x) => x.id !== id) }),
         (d) => {
           const p = d.pedidos.find((x) => x.id === id);
-          return `Borró la venta ${id.toUpperCase()}${p ? ` de ${nombreCliente(d, p.clienteId)} por ${plata(totalPedido(p))}` : ""}`;
+          // si venía de un pedido fijo, ese día queda saltado para que no se vuelva a crear
+          const fijos = p?.fijoId
+            ? d.fijos.map((f) => (f.id === p.fijoId ? { ...f, saltar: [...(f.saltar ?? []), diaClave(new Date(p.fecha))].slice(-30) } : f))
+            : d.fijos;
+          return { ...d, pedidos: d.pedidos.filter((x) => x.id !== id), fijos };
+        },
+        (d) => {
+          const p = d.pedidos.find((x) => x.id === id);
+          return `Borró la venta ${num(d, id)}${p ? ` de ${nombreCliente(d, p.clienteId)} por ${plata(totalPedido(p))}` : ""}`;
         },
       ),
     [cambiar],
@@ -186,7 +354,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
 
   const marcarEntregado = useCallback(
     (id: string, entregado: boolean) =>
-      cambiar((d) => ({ ...d, pedidos: d.pedidos.map((p) => (p.id === id ? { ...p, entregado } : p)) }), `${entregado ? "Entregó" : "Desmarcó como entregada"} la venta ${id.toUpperCase()}`),
+      cambiar((d) => ({ ...d, pedidos: d.pedidos.map((p) => (p.id === id ? { ...p, entregado } : p)) }), (d) => `${entregado ? "Entregó" : "Desmarcó como entregada"} la venta ${num(d, id)} de ${nombreCliente(d, d.pedidos.find((p) => p.id === id)?.clienteId ?? "")}`),
     [cambiar],
   );
 
@@ -198,10 +366,10 @@ export function DatosProvider({ children }: { children: ReactNode }) {
           pedidos: d.pedidos.map((p) => {
             if (p.id !== pedidoId) return p;
             const abono = Math.min(totalPedido(p) - p.pagado, monto);
-            return { ...p, pagado: p.pagado + abono, cobros: [...(p.cobros ?? []), { fecha: ahora(), monto: abono, metodo, usuarioId: quien.current }] };
+            return { ...p, pagado: p.pagado + abono, metodo, cobros: [...(p.cobros ?? []), { fecha: ahora(), monto: abono, metodo, usuarioId: quien.current }] };
           }),
         }),
-        `Cobró ${plata(monto)} (${metodo}) de la venta ${pedidoId.toUpperCase()}`,
+        `Cobró ${plata(monto)} (${metodo}) de la venta ${num(baseRef.current, pedidoId)}`,
       ),
     [cambiar],
   );
@@ -228,7 +396,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
               : p,
           ),
         };
-      }, `Registró un pago de ${plata(monto)} (${metodo})`),
+      }, (d) => `Registró un pago de ${plata(monto)} (${metodo}) de ${nombreCliente(d, clienteId)}`),
     [cambiar],
   );
 
@@ -247,7 +415,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
   );
 
   const borrarCliente = useCallback(
-    (id: string) => cambiar((d) => ({ ...d, clientes: d.clientes.filter((c) => c.id !== id) }), (d) => `Borró el cliente ${nombreCliente(d, id)}`),
+    (id: string) => cambiar((d) => ({ ...d, clientes: d.clientes.filter((c) => c.id !== id), fijos: d.fijos.filter((f) => f.clienteId !== id) }), (d) => `Borró el cliente ${nombreCliente(d, id)}`),
     [cambiar],
   );
 
@@ -286,7 +454,14 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     },
     [cambiar],
   );
-  const borrarCompra = useCallback((id: string) => cambiar((d) => ({ ...d, compras: d.compras.filter((x) => x.id !== id) }), `Borró la compra ${id}`), [cambiar]);
+  const borrarCompra = useCallback(
+    (id: string) =>
+      cambiar((d) => ({ ...d, compras: d.compras.filter((x) => x.id !== id) }), (d) => {
+        const c = d.compras.find((x) => x.id === id);
+        return c ? `Borró la compra de ${c.cantidad} de ${nombreProducto(d, c.productoId)} a ${plata(c.costoUnitario)} (${c.proveedor})` : "Borró una compra";
+      }),
+    [cambiar],
+  );
 
   const guardarAjuste = useCallback(
     (a: Nuevo<Ajuste>) => {
@@ -298,7 +473,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     },
     [cambiar],
   );
-  const borrarAjuste = useCallback((id: string) => cambiar((d) => ({ ...d, ajustes: d.ajustes.filter((x) => x.id !== id) }), `Borró el ajuste ${id}`), [cambiar]);
+  const borrarAjuste = useCallback((id: string) => cambiar((d) => ({ ...d, ajustes: d.ajustes.filter((x) => x.id !== id) }), "Borró un ajuste de stock"), [cambiar]);
 
   const guardarGasto = useCallback(
     (g: Nuevo<Gasto>) => {
@@ -310,25 +485,84 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     },
     [cambiar],
   );
-  const borrarGasto = useCallback((id: string) => cambiar((d) => ({ ...d, gastos: d.gastos.filter((x) => x.id !== id) }), `Borró el gasto ${id}`), [cambiar]);
+  const borrarGasto = useCallback((id: string) => cambiar((d) => ({ ...d, gastos: d.gastos.filter((x) => x.id !== id) }), "Borró un gasto"), [cambiar]);
 
   const guardarUsuario = useCallback(
     (u: Nuevo<Usuario>) => {
-      const usuario: Usuario = { ...u, id: u.id ?? nuevoId("u") };
+      // en línea, la cuenta se reconoce por el correo: es el nombre del documento
+      const usuario: Usuario = { ...u, id: u.id ?? (hayNube ? u.correo.toLowerCase() : nuevoId("u")) };
       cambiar(
         (d) => ({ ...d, usuarios: u.id ? d.usuarios.map((x) => (x.id === u.id ? usuario : x)) : [...d.usuarios, usuario] }),
-        `${u.id ? "Editó" : "Agregó"} el usuario ${usuario.nombre}${u.id && !u.activo ? " (sin acceso)" : ""}`,
+        `${u.id ? "Editó" : "Agregó"} a ${usuario.nombre}${!usuario.activo ? " (sin acceso)" : ""}`,
       );
     },
     [cambiar],
   );
 
+  const guardarFijo = useCallback(
+    (f: Nuevo<PedidoFijo>) => {
+      const fijo: PedidoFijo = { ...f, id: f.id ?? nuevoId("f") };
+      cambiar(
+        (d) => ({ ...d, fijos: f.id ? d.fijos.map((x) => (x.id === f.id ? fijo : x)) : [...d.fijos, fijo] }),
+        (d) => `${f.id ? "Cambió" : "Creó"} el pedido fijo de ${nombreCliente(d, fijo.clienteId)}`,
+      );
+    },
+    [cambiar],
+  );
+  const borrarFijo = useCallback(
+    (id: string) => cambiar((d) => ({ ...d, fijos: d.fijos.filter((f) => f.id !== id) }), (d) => `Borró el pedido fijo de ${nombreCliente(d, d.fijos.find((f) => f.id === id)?.clienteId ?? "")}`),
+    [cambiar],
+  );
+
+  /* ---------------- pedidos fijos: se crean solos para hoy y mañana ---------------- */
+
+  useEffect(() => {
+    if (!listo || !usuario) return;
+    const d = baseRef.current;
+    const nuevos: Pedido[] = [];
+    for (const offset of [0, 1]) {
+      const dia = new Date();
+      dia.setDate(dia.getDate() + offset);
+      const clave = diaClave(dia);
+      for (const f of d.fijos) {
+        if (!f.activo || !f.dias.includes(dia.getDay()) || f.saltar?.includes(clave)) continue;
+        // el mismo nombre en todos los dispositivos: si dos lo crean a la vez, queda uno solo
+        const id = `fijo-${f.id}-${clave}`;
+        if (d.pedidos.some((p) => p.id === id)) continue;
+        const cliente = d.clientes.find((c) => c.id === f.clienteId);
+        if (!cliente) continue;
+        const fecha = new Date(dia);
+        fecha.setHours(10, 0, 0, 0);
+        nuevos.push({
+          id,
+          clienteId: f.clienteId,
+          fecha: fecha.toISOString(),
+          lineas: f.lineas
+            .map((l) => {
+              const pr = d.productos.find((x) => x.id === l.productoId);
+              return pr && { productoId: l.productoId, cantidad: l.cantidad, precio: precioPara(pr, cliente, l.cantidad) };
+            })
+            .filter((l): l is NonNullable<typeof l> => !!l),
+          pagado: 0,
+          entregado: false,
+          cobros: [],
+          repartidorId: d.usuarios.find((u) => u.rol === "repartidor" && u.activo)?.id,
+          nota: f.nota,
+          fijoId: f.id,
+          creado: `${clave}T06:00:00.000Z`,
+          creadoPor: "fijo",
+        });
+      }
+    }
+    if (nuevos.length) cambiar((x) => ({ ...x, pedidos: [...nuevos, ...x.pedidos] }), null);
+  }, [listo, usuario, base.fijos, base.pedidos.length, cambiar]);
+
   /* ---------------- respaldo ---------------- */
 
   const copias = useCallback(() => leerCopias(), []);
   const restaurar = useCallback((d: Datos, motivo: string) => cambiar((cur) => ({ ...VACIO, ...d, historial: cur.historial }), `Restauró ${motivo}`), [cambiar]);
-  const marcarRespaldo = useCallback(() => setBase((d) => ({ ...d, ultimoRespaldo: ahora() })), []);
-  const reiniciar = useCallback(() => setBase(datosDeEjemplo()), []);
+  const marcarRespaldo = useCallback(() => cambiar((d) => ({ ...d, ultimoRespaldo: ahora() }), null), [cambiar]);
+  const reiniciar = useCallback(() => poner(datosDeEjemplo()), [poner]);
 
   // el stock y el costo se calculan desde los lotes
   const inv = useMemo(() => calcularInventario(base), [base]);
@@ -336,17 +570,17 @@ export function DatosProvider({ children }: { children: ReactNode }) {
 
   const valor = useMemo(
     () => ({
-      datos, inv, listo, usuario, entrar, salir,
+      datos, inv, listo, usuario, cuenta, enNube: hayNube, sync, entrar, salir,
       guardarPedido, editarPedido, borrarPedido, marcarEntregado, registrarPago, pagarCliente,
       guardarCliente, borrarCliente, guardarProducto, actualizarProducto, borrarProducto,
-      guardarCompra, borrarCompra, guardarAjuste, borrarAjuste, guardarGasto, borrarGasto, guardarUsuario,
+      guardarCompra, borrarCompra, guardarAjuste, borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, guardarFijo, borrarFijo,
       copias, restaurar, marcarRespaldo, reiniciar,
     }),
-    [datos, inv, listo, usuario, entrar, salir, guardarPedido, editarPedido, borrarPedido, marcarEntregado, registrarPago, pagarCliente,
+    [datos, inv, listo, usuario, cuenta, sync, entrar, salir, guardarPedido, editarPedido, borrarPedido, marcarEntregado, registrarPago, pagarCliente,
       guardarCliente, borrarCliente, guardarProducto, actualizarProducto, borrarProducto, guardarCompra, borrarCompra, guardarAjuste,
-      borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, copias, restaurar, marcarRespaldo, reiniciar],
+      borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, guardarFijo, borrarFijo, copias, restaurar, marcarRespaldo, reiniciar],
   );
-  // las pantallas recién se dibujan con los datos del navegador y la hora real:
+  // las pantallas recién se dibujan con los datos y la hora real:
   // antes de eso (y al armar la página en el servidor) se ve la bienvenida
   return (
     <Ctx.Provider value={valor}>

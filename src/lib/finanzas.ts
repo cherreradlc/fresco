@@ -56,7 +56,14 @@ export function proyeccion(d: Datos) {
   const mesActual = d.pedidos.filter((p) => delMes(p.fecha) && new Date(p.fecha) <= hoy).reduce((s, p) => s + totalPedido(p), 0);
   const diasMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
   const cierreEstimado = Math.round((mesActual / hoy.getDate()) * diasMes);
-  const reales = [...d.historico, { mes: claveMes(hoy), ventas: cierreEstimado }];
+  // los 5 meses anteriores: lo anotado en la app o, si es de antes, lo que se cargó a mano
+  const previos = [5, 4, 3, 2, 1].map((k) => {
+    const mes = claveMes(new Date(hoy.getFullYear(), hoy.getMonth() - k, 1));
+    const anotado = d.pedidos.filter((p) => claveMes(new Date(p.fecha)) === mes).reduce((s, p) => s + totalPedido(p), 0);
+    return { mes, ventas: anotado || (d.historico.find((h) => h.mes === mes)?.ventas ?? 0) };
+  });
+  const desde = previos.findIndex((x) => x.ventas > 0);
+  const reales = [...(desde < 0 ? [] : previos.slice(desde)), { mes: claveMes(hoy), ventas: cierreEstimado }];
   const n = reales.length;
   const mx = (n - 1) / 2;
   const my = reales.reduce((a, r) => a + r.ventas, 0) / n;

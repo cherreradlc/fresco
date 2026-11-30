@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { useDatos } from "@/lib/datos";
 import { useAcceso } from "@/lib/sesion";
 import type { Rol } from "@/lib/tipos";
 
@@ -90,7 +91,10 @@ export function Pantalla({ titulo, atras, accion, children }: { titulo: string; 
         <h1 className="flex-1 font-display text-[26px] leading-tight font-semibold tracking-[-0.02em]">{titulo}</h1>
         {accion}
       </header>
-      <main className="flex-1 px-5 pb-32">{children}</main>
+      <main className="flex-1 px-5 pb-32">
+        <EstadoSync />
+        {children}
+      </main>
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Secciones">
         <ul className="mx-auto grid max-w-md grid-cols-4">
           {TABS.map((t) => {
@@ -118,6 +122,23 @@ export function Pantalla({ titulo, atras, accion, children }: { titulo: string; 
       </nav>
     </div>
   );
+}
+
+/**
+ * Sin señal se sigue anotando: queda guardado en el teléfono y se sube solo.
+ * Este aviso lo dice, y también si algo no se pudo guardar.
+ */
+export function EstadoSync() {
+  const { sync, enNube } = useDatos();
+  if (sync.error) return <p role="alert" className="mb-3 rounded-[12px] bg-deuda-clara px-3.5 py-2.5 text-[13.5px] font-medium text-deuda">{sync.error}</p>;
+  if (!sync.enLinea)
+    return (
+      <p role="status" className="mb-3 rounded-[12px] bg-yema-clara px-3.5 py-2.5 text-[13.5px] text-[#6b4700]">
+        📵 Sin señal. Puedes seguir anotando{enNube ? ": se sube solo cuando vuelva la conexión." : "."}
+      </p>
+    );
+  if (enNube && sync.pendiente) return <p role="status" className="mb-3 text-[12.5px] text-tinta-suave">Subiendo cambios…</p>;
+  return null;
 }
 
 export function Tarjeta({ children, className = "", fondo = "bg-white" }: { children: ReactNode; className?: string; fondo?: string }) {

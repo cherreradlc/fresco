@@ -32,14 +32,14 @@ export function datosDeEjemplo(): Datos {
     { id: "c3", nombre: "Minimarket Sol", tipo: "mayorista" as const, telefono: "56933333333", direccion: "Los Carrera 880, Coquimbo", plazo: 15 },
     { id: "c4", nombre: "Carmen Rojas", tipo: "detalle" as const, telefono: "56944444444", direccion: "Pasaje Los Aromos 12, La Serena" },
     { id: "c5", nombre: "Pedro Muñoz", tipo: "detalle" as const, telefono: "56955555555", direccion: "Calle Larga 230, Coquimbo" },
-    { id: "c6", nombre: "Café Mirador", tipo: "mayorista" as const, telefono: "56966666666", direccion: "Av. del Mar 3100, La Serena", nota: "Entregar antes de las 9", plazo: 7 },
+    { id: "c6", nombre: "Café Mirador", tipo: "mayorista" as const, telefono: "56966666666", direccion: "Av. del Mar 3100, La Serena", nota: "Entregar antes de las 9", plazo: 7, precios: { huevo: 5200 } as Record<string, number> },
     { id: "c7", nombre: "Lucía Fernández", tipo: "detalle" as const, telefono: "56977777777", direccion: "Los Pinos 45, La Serena" },
   ];
-  const tipo = (cid: string) => clientes.find((c) => c.id === cid)!.tipo;
+  const cli = (cid: string) => clientes.find((c) => c.id === cid)!;
 
   let n = 0;
   const pedido = (clienteId: string, offset: number, items: [string, number][], pago: "todo" | "nada" | number, entregado: boolean, quien = "u3"): Pedido => {
-    const lineas: Linea[] = items.map(([productoId, cantidad]) => ({ productoId, cantidad, precio: precioPara(productos.find((x) => x.id === productoId)!, tipo(clienteId), cantidad) }));
+    const lineas: Linea[] = items.map(([productoId, cantidad]) => ({ productoId, cantidad, precio: precioPara(productos.find((x) => x.id === productoId)!, cli(clienteId), cantidad) }));
     const total = lineas.reduce((s, l) => s + l.cantidad * l.precio, 0);
     const pagado = pago === "todo" ? total : pago === "nada" ? 0 : pago;
     n++;
@@ -108,6 +108,10 @@ export function datosDeEjemplo(): Datos {
     ajustes,
     gastos,
     usuarios,
+    fijos: [
+      { id: "f1", clienteId: "c6", dias: [1, 4], lineas: [{ productoId: "huevo", cantidad: 3 }, { productoId: "palta", cantidad: 4 }], activo: true },
+      { id: "f2", clienteId: "c2", dias: [2, 5], lineas: [{ productoId: "palta", cantidad: 8 }], activo: true, nota: "Antes del almuerzo" },
+    ],
     historial: [
       { id: "r2", fecha: dia(-1, 9), usuarioId: "u1", texto: "Anotó una compra: 20 de Palta Hass a $1.550 c/u (Agrícola Valle del Elqui)" },
       { id: "r1", fecha: dia(-3, 18), usuarioId: "u3", texto: "Ajustó el stock de Palta Hass: -3 (Se pasaron de maduras)" },

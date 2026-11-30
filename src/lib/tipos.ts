@@ -34,6 +34,8 @@ export type Cliente = {
   nota?: string;
   /** días de crédito que se le dan (0 = paga al recibir) */
   plazo?: number;
+  /** precio acordado con este cliente, por producto: manda sobre la lista */
+  precios?: Record<string, number>;
 };
 
 export type Linea = { productoId: string; cantidad: number; precio: number };
@@ -55,8 +57,26 @@ export type Pedido = {
   /** quién cobró y cuánto, para cuadrar la caja de cada repartidor */
   cobros?: Cobro[];
   nota?: string;
+  /** si salió de un pedido fijo, cuál */
+  fijoId?: string;
   creado: string;
   creadoPor?: string;
+};
+
+/**
+ * Un pedido que se repite: "Café Mirador, 3 bandejas todos los lunes y
+ * jueves". La app crea solo el pedido de cada día (hoy y mañana).
+ */
+export type PedidoFijo = {
+  id: string;
+  clienteId: string;
+  /** 0 domingo … 6 sábado */
+  dias: number[];
+  lineas: { productoId: string; cantidad: number }[];
+  activo: boolean;
+  /** días (AAAA-MM-DD) que no se entregan: feriados o cuando el cliente avisa */
+  saltar?: string[];
+  nota?: string;
 };
 
 export type Cobro = { fecha: string; monto: number; metodo: MetodoPago; usuarioId: string };
@@ -123,9 +143,12 @@ export type Datos = {
   gastos: Gasto[];
   usuarios: Usuario[];
   historial: Registro[];
+  fijos: PedidoFijo[];
   /** ventas totales de meses anteriores, para la proyección */
   historico: { mes: string; ventas: number }[];
   ultimoRespaldo?: string;
+  /** en línea: el último respaldo que llegó solo por correo */
+  ultimoRespaldoAuto?: string;
 };
 
 export const totalPedido = (p: Pedido) => p.lineas.reduce((s, l) => s + l.cantidad * l.precio, 0);
@@ -135,8 +158,18 @@ export const deudaPedido = (p: Pedido) => Math.max(0, totalPedido(p) - p.pagado)
 export const cantidad = (n: number, unidad: string) =>
   `${n.toLocaleString("es-CL")} ${n === 1 || unidad === "kg" ? unidad : unidad === "unidad" ? "unidades" : unidad + "s"}`;
 
-/** El precio que corresponde: por mayor solo si es mayorista y llega al mínimo. */
-export const precioPara = (p: Producto, tipo: TipoCliente | undefined, cant: number) =>
-  tipo === "mayorista" && cant >= p.minMayor ? p.precioMayor : p.precioDetalle;
+/**
+ * El precio que corresponde: el acordado con el cliente si tiene uno; si no,
+ * por mayor solo si es mayorista y llega al mínimo.
+ */
+export const precioPara = (p: Producto, cliente: Pick<Cliente, "tipo" | "precios"> | undefined, cant: number) =>
+  cliente?.precios?.[p.id] ?? (cliente?.tipo === "mayorista" && cant >= p.minMayor ? p.precioMayor : p.precioDetalle);
+
+/** "2026-11-30" en la hora de aquí */
+export const diaClave = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export const pesos = (n: number) => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("es-CL");
+
+/** el número que se muestra: los pedidos fijos llevan F y la fecha */
+export const numeroVenta = (p: Pick<Pedido, "id" | "fijoId">) =>
+  p.fijoId ? "F" + p.id.slice(-8).replace(/-/g, "") : p.id.toUpperCase();

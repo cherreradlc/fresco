@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// Quién puede leer y cambiar qué. Son las mismas reglas de src/lib/permisos.ts,
+// pero aquí las revisa el servidor de Firebase: aunque alguien modifique la
+// app en su teléfono, no puede saltárselas.
+//
+// - Sin cuenta, o con un correo sin confirmar: nada.
+// - Cada persona existe en "usuarios" con su correo como nombre del documento.
+// - Administrador: todo, menos borrar el historial.
+// - Repartidor: lee lo necesario; anota pedidos, clientes nuevos, mermas y
+//   bencina; en un pedido solo puede marcar la entrega y el pago. No borra.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function correo() {
+      return request.auth.token.email.lower();
+    }
+    function conCuenta() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function ficha() {
+      return get(/databases/$(db)/documents/usuarios/$(correo())).data;
+    }
+    function activo() {
+      return conCuenta() && exists(/databases/$(db)/documents/usuarios/$(correo())) && ficha().activo == true;
+    }
+    function admin() {
+      return activo() && ficha().rol == 'admin';
+    }
+    function repartidor() {
+      return activo() && ficha().rol == 'repartidor';
+    }
+    // lo que el repartidor puede tocar de un pedido ya anotado
+    function soloEntregaYPago() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entregado', 'pagado', 'cobros', 'metodo']);
+    }
+
+    match /usuarios/{email} {
+      allow read: if activo() || (conCuenta() && correo() == email);
+      allow write: if admin();
+    }
+
+    match /productos/{id} {
+      allow read: if activo();
+      allow write: if admin();
+    }
+
+    match /clientes/{id} {
+      allow read: if activo();
+      allow create: if activo();
+      allow update, delete: if admin();
+    }
+
+    match /pedidos/{id} {
+      allow read: if activo();
+      allow create: if activo();
+      allow update: if admin() || (repartidor() && soloEntregaYPago());
+      allow delete: if admin();
+    }
+
+    match /ajustes/{id} {
+      allow read: if activo();
+      allow create: if activo();
+      allow update, delete: if admin();
+    }
+
+    match /gastos/{id} {
+      allow read: if activo();
+      allow create: if activo();
+      allow update, delete: if admin();
+    }
+
+    match /compras/{id} {
+      allow read: if activo();
+      allow write: if admin();
+    }
+
+    match /fijos/{id} {
+      allow read: if activo();
+      allow write: if admin();
+    }
+
+    match /config/{id} {
+      allow read: if activo();
+      allow write: if admin();
+    }
+
+    // el historial solo crece, y cada uno firma con su propio correo
+    match /historial/{id} {
+      allow read: if admin();
+      allow create: if activo() && request.resource.data.usuarioId == correo();
+      allow update, delete: if false;
+    }
+  }
+}

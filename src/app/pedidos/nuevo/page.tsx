@@ -27,7 +27,7 @@ export default function NuevoPedido() {
   if (!listo) return <Pantalla titulo="Nuevo pedido" atras="/"><Cargando /></Pantalla>;
 
   const producto = (id: string) => datos.productos.find((x) => x.id === id)!;
-  const precio = (id: string) => precioPara(producto(id), cliente?.tipo, cant[id] ?? 0);
+  const precio = (id: string) => precioPara(producto(id), cliente ?? undefined, cant[id] ?? 0);
   const total = Object.entries(cant).reduce((s, [id, n]) => s + n * precio(id), 0);
   const sumar = (id: string, d: number) => setCant((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + d) }));
   const hayItems = Object.values(cant).some((n) => n > 0);
@@ -144,7 +144,9 @@ export default function NuevoPedido() {
                   </span>
                 </div>
                 {/* mayoristas: cuánto falta para el precio por mayor */}
-                {mayorista && n > 0 && (
+                {cliente.precios?.[p.id] ? (
+                  <p className="mt-2 text-[13px] font-medium text-palta">✓ Precio acordado con este cliente</p>
+                ) : mayorista && n > 0 && (
                   <p className={`mt-2 text-[13px] font-medium ${conMayor ? "text-palta" : "text-[#8a5c00]"}`}>
                     {conMayor
                       ? `✓ Precio por mayor (${pesos(p.precioMayor)})`

@@ -4,17 +4,18 @@ import { useRef, useState } from "react";
 import { Boton, Caja, Encabezado, fechaTabla } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
 import { csv, descargar, fechaCL } from "@/lib/finanzas";
-import { deudaPedido, totalPedido, type Datos } from "@/lib/tipos";
+import { deudaPedido, numeroVenta, totalPedido, type Datos } from "@/lib/tipos";
 
 /**
  * Tres capas de respaldo:
  * 1. una copia automática por día (las últimas 7), para volver atrás un error;
  * 2. un archivo completo para guardar donde quieran (Drive, correo, pendrive);
  * 3. planillas para abrir en Excel o pasarle al contador.
- * En línea se suma un respaldo diario automático al correo de los administradores.
+ * En línea se suma un respaldo diario automático al correo de los administradores
+ * (src/app/api/respaldo), y la base misma vive en Firebase, no en un teléfono.
  */
 export default function Respaldo() {
-  const { datos, copias, restaurar, marcarRespaldo } = useDatos();
+  const { datos, copias, restaurar, marcarRespaldo, enNube } = useDatos();
   const archivo = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState("");
   const lista = copias();
@@ -22,7 +23,7 @@ export default function Respaldo() {
 
   function bajarTodo() {
     // las cifras calculadas (stock y costo) se vuelven a sacar de los lotes al restaurar
-    descargar(`fresco-respaldo-${hoy}.json`, JSON.stringify({ app: "fresco", version: 5, fecha: new Date().toISOString(), datos }, null, 1), "application/json");
+    descargar(`fresco-respaldo-${hoy}.json`, JSON.stringify({ app: "fresco", version: 6, fecha: new Date().toISOString(), datos }, null, 1), "application/json");
     marcarRespaldo();
     setMsg("Respaldo descargado. Guárdalo en tu Drive o mándatelo por correo.");
   }
@@ -30,7 +31,7 @@ export default function Respaldo() {
   function planillas() {
     const cli = (id: string) => datos.clientes.find((c) => c.id === id)?.nombre ?? "";
     const prod = (id: string) => datos.productos.find((p) => p.id === id)?.nombre ?? "";
-    descargar(`ventas-${hoy}.csv`, csv([["N°", "Fecha", "Cliente", "Producto", "Cantidad", "Precio", "Subtotal", "Total venta", "Pagado", "Saldo"], ...datos.pedidos.flatMap((p) => p.lineas.map((l) => [p.id.toUpperCase(), fechaCL(p.fecha), cli(p.clienteId), prod(l.productoId), l.cantidad, l.precio, l.cantidad * l.precio, totalPedido(p), p.pagado, deudaPedido(p)]))]));
+    descargar(`ventas-${hoy}.csv`, csv([["N°", "Fecha", "Cliente", "Producto", "Cantidad", "Precio", "Subtotal", "Total venta", "Pagado", "Saldo"], ...datos.pedidos.flatMap((p) => p.lineas.map((l) => [numeroVenta(p), fechaCL(p.fecha), cli(p.clienteId), prod(l.productoId), l.cantidad, l.precio, l.cantidad * l.precio, totalPedido(p), p.pagado, deudaPedido(p)]))]));
     setTimeout(() => descargar(`compras-${hoy}.csv`, csv([["Fecha", "Proveedor", "Producto", "Cantidad", "Precio unit.", "Total", "Pagada"], ...datos.compras.map((c) => [fechaCL(c.fecha), c.proveedor, prod(c.productoId), c.cantidad, c.costoUnitario, c.cantidad * c.costoUnitario, c.pagada ? "Sí" : "No"])])), 300);
     setTimeout(() => descargar(`clientes-${hoy}.csv`, csv([["Nombre", "Tipo", "Teléfono", "Dirección"], ...datos.clientes.map((c) => [c.nombre, c.tipo, "+" + c.telefono, c.direccion])])), 600);
     setTimeout(() => descargar(`gastos-${hoy}.csv`, csv([["Fecha", "Categoría", "Monto", "Nota"], ...datos.gastos.map((g) => [fechaCL(g.fecha), g.categoria, g.monto, g.nota])])), 900);
@@ -53,7 +54,13 @@ export default function Respaldo() {
       <Encabezado ruta="Administración › Respaldo" titulo="Respaldo de la información" />
       {msg && <p className="mb-4 rounded-lg border border-palta/30 bg-brote px-4 py-2.5 text-[14px] text-palta" role="status">{msg}</p>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {enNube && (
+        <div className="mb-4 rounded-lg border border-[#e1e4dc] bg-white px-4 py-3 text-[13.5px]">
+          <strong>Respaldo automático:</strong> cada mañana llega un correo a los administradores con todo adjunto.{" "}
+          {datos.ultimoRespaldoAuto ? <>El último salió el <strong>{fechaTabla(datos.ultimoRespaldoAuto)}</strong>.</> : "Todavía no sale el primero."}
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Caja titulo="Descargar todo">
           <p className="text-[13.5px] text-tinta-suave">Un solo archivo con ventas, compras, clientes, gastos, usuarios e historial. Con él se puede recuperar todo en cualquier computador.</p>
           <p className="mt-2 text-[13px]">Último respaldo descargado: <strong>{datos.ultimoRespaldo ? fechaTabla(datos.ultimoRespaldo) : "nunca"}</strong></p>
@@ -90,9 +97,11 @@ export default function Respaldo() {
         </Caja>
       </div>
 
-      <p className="mt-5 max-w-3xl text-[12.5px] text-tinta-suave">
-        En la versión en línea, además, los datos quedan en una base de datos con copia diaria y cada mañana llega un respaldo al correo de los dos administradores, sin que nadie tenga que acordarse.
-      </p>
+      {!enNube && (
+        <p className="mt-5 max-w-3xl text-[12.5px] text-tinta-suave">
+          En la versión en línea, además, los datos quedan en una base de datos y cada mañana llega un respaldo al correo de los administradores, sin que nadie tenga que acordarse.
+        </p>
+      )}
     </>
   );
 }

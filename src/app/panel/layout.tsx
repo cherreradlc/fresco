@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import Logo from "@/components/Logo";
-import { Icono } from "@/components/ui";
+import { EstadoSync, Icono } from "@/components/ui";
 import { useDatos } from "@/lib/datos";
 import { nombreRol } from "@/lib/permisos";
 import { useAcceso } from "@/lib/sesion";
@@ -23,6 +23,7 @@ const MENU: { grupo: string; items: Item[] }[] = [
     grupo: "Ventas",
     items: [
       { href: "/panel/ventas", label: "Ventas", icono: "pedidos" },
+      { href: "/panel/fijos", label: "Pedidos fijos", icono: "camion" },
       { href: "/panel/clientes", label: "Clientes", icono: "clientes" },
       { href: "/panel/cobranza", label: "Cobranza", icono: "cobrar" },
     ],
@@ -117,7 +118,10 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8">
+          <EstadoSync />
+          {children}
+        </main>
       </div>
     </div>
   );

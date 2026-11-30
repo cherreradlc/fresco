@@ -6,7 +6,7 @@ import { Icono } from "@/components/ui";
 import { inicioDelMes, whatsapp } from "@/lib/calculos";
 import { useDatos } from "@/lib/datos";
 import { csv, descargar } from "@/lib/finanzas";
-import { deudaPedido, pesos, totalPedido, type Cliente, type TipoCliente } from "@/lib/tipos";
+import { deudaPedido, numeroVenta, pesos, totalPedido, type Cliente, type TipoCliente } from "@/lib/tipos";
 
 /** La cartera de clientes: compras del mes, saldo y última compra. */
 export default function Clientes() {
@@ -48,7 +48,7 @@ export default function Clientes() {
             return (
               <tr key={c.id} className={FILA} onClick={() => setAbierto(c)}>
                 <td className={TD + " font-medium whitespace-nowrap"}>{c.nombre}</td>
-                <td className={TD}>{c.tipo === "mayorista" ? <Pill tono="yema">Mayorista</Pill> : <Pill>Detalle</Pill>}</td>
+                <td className={TD + " whitespace-nowrap"}>{c.tipo === "mayorista" ? <Pill tono="yema">Mayorista</Pill> : <Pill>Detalle</Pill>} {c.precios && <Pill tono="info">Precio especial</Pill>}</td>
                 <td className={TD + " max-w-64 truncate text-tinta-suave"}>{c.direccion}</td>
                 <td className={TDN}>{pesos(r.mes)}</td>
                 <td className={TDN + (r.saldo > 0 ? " font-semibold text-deuda" : "")}>{r.saldo > 0 ? pesos(r.saldo) : "—"}</td>
@@ -80,6 +80,8 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
     plazo: String(cliente?.plazo ?? 0),
     nota: cliente?.nota ?? "",
   });
+  // precio acordado por producto: vacío = el de la lista
+  const [precios, setPrecios] = useState<Record<string, string>>(Object.fromEntries(Object.entries(cliente?.precios ?? {}).map(([k, v]) => [k, String(v)])));
   const [error, setError] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
   const pedidos = cliente ? datos.pedidos.filter((p) => p.clienteId === cliente.id).sort((a, b) => b.fecha.localeCompare(a.fecha)) : [];
@@ -89,7 +91,11 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
     const dig = f.telefono.replace(/\D/g, "").replace(/^56/, "");
     if (!f.nombre.trim()) return setError("Escribe el nombre.");
     if (dig.length !== 9) return setError("El teléfono debe tener 9 dígitos, por ejemplo 9 1234 5678.");
-    guardarCliente({ id: cliente?.id, nombre: f.nombre.trim(), tipo: f.tipo, telefono: "56" + dig, direccion: f.direccion.trim(), plazo: numero(f.plazo), nota: f.nota.trim() || undefined });
+    const especiales = Object.fromEntries(Object.entries(precios).filter(([, v]) => numero(v) > 0).map(([k, v]) => [k, numero(v)]));
+    guardarCliente({
+      id: cliente?.id, nombre: f.nombre.trim(), tipo: f.tipo, telefono: "56" + dig, direccion: f.direccion.trim(), plazo: numero(f.plazo), nota: f.nota.trim() || undefined,
+      precios: Object.keys(especiales).length ? especiales : undefined,
+    });
     onListo();
   }
 
@@ -104,6 +110,16 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
         <Campo etiqueta="Dirección" className="sm:col-span-2"><input value={f.direccion} onChange={set("direccion")} className={INPUT} /></Campo>
         <Campo etiqueta="Días de crédito" ayuda="0 = paga al recibir"><input inputMode="numeric" value={f.plazo} onChange={set("plazo")} className={INPUT + " cifra"} /></Campo>
         <Campo etiqueta="Nota para el repartidor" className="sm:col-span-2"><input value={f.nota} onChange={set("nota")} placeholder="Ej: entregar antes de las 9" className={INPUT} /></Campo>
+        <fieldset className="rounded-lg border border-[#e1e4dc] px-3 pt-1 pb-3 sm:col-span-3">
+          <legend className="px-1 text-[12.5px] font-medium text-tinta-suave">Precio especial para este cliente (vacío = precio de lista)</legend>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {datos.productos.map((p) => (
+              <Campo key={p.id} etiqueta={`${p.emoji} ${p.nombre} / ${p.unidad}`} ayuda={`Lista: ${pesos(f.tipo === "mayorista" ? p.precioMayor : p.precioDetalle)}${f.tipo === "mayorista" ? " por mayor" : ""}`}>
+                <input inputMode="numeric" value={precios[p.id] ?? ""} onChange={(e) => setPrecios((x) => ({ ...x, [p.id]: e.target.value }))} placeholder="—" className={INPUT + " cifra"} />
+              </Campo>
+            ))}
+          </div>
+        </fieldset>
         <div className="sm:col-span-3">
           <PieForm
             error={error}
@@ -122,7 +138,7 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
           <ul className="divide-y divide-[#eef0ea] rounded-lg border border-[#e1e4dc] text-[13.5px]">
             {pedidos.slice(0, 12).map((p) => (
               <li key={p.id} className="cifra flex items-center justify-between gap-3 px-3 py-2">
-                <span className="text-tinta-suave">{fechaTabla(p.fecha)} · {p.id.toUpperCase()}</span>
+                <span className="text-tinta-suave">{fechaTabla(p.fecha)} · {numeroVenta(p)}</span>
                 <span className="flex items-center gap-2">
                   {pesos(totalPedido(p))}
                   {deudaPedido(p) > 0 && <Pill tono="deuda">debe {pesos(deudaPedido(p))}</Pill>}

@@ -70,7 +70,7 @@ export default function Usuarios() {
 }
 
 function FormUsuario({ u, onListo }: { u?: Usuario; onListo: () => void }) {
-  const { datos, usuario, guardarUsuario } = useDatos();
+  const { datos, usuario, guardarUsuario, enNube } = useDatos();
   const [nombre, setNombre] = useState(u?.nombre ?? "");
   const [correo, setCorreo] = useState(u?.correo ?? "");
   const [rol, setRol] = useState<Rol>(u?.rol ?? "repartidor");
@@ -93,7 +93,9 @@ function FormUsuario({ u, onListo }: { u?: Usuario; onListo: () => void }) {
   return (
     <form onSubmit={guardar} noValidate className="grid gap-3">
       <Campo etiqueta="Nombre"><input value={nombre} onChange={(e) => setNombre(e.target.value)} className={INPUT} /></Campo>
-      <Campo etiqueta="Correo (con este entra)"><input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} className={INPUT} /></Campo>
+      <Campo etiqueta="Correo (con este entra)" ayuda={enNube && u ? "El correo es su cuenta: para cambiarlo, agrégala de nuevo con el correo nuevo y quítale el acceso a esta." : undefined}>
+        <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} disabled={enNube && !!u} className={INPUT + " disabled:bg-[#f4f5f1]"} />
+      </Campo>
       <Campo etiqueta="Rol">
         <select value={rol} onChange={(e) => setRol(e.target.value as Rol)} disabled={yo} className={INPUT}>
           {(["admin", "repartidor"] as Rol[]).map((r) => <option key={r} value={r}>{nombreRol(r)}</option>)}
@@ -104,7 +106,7 @@ function FormUsuario({ u, onListo }: { u?: Usuario; onListo: () => void }) {
           <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} className="h-4 w-4 accent-[#3f6b22]" /> Tiene acceso
         </label>
       )}
-      {!u && <p className="text-[12.5px] text-tinta-suave">Cuando la app esté en línea, le llegará un correo para crear su contraseña.</p>}
+      {!u && <p className="text-[12.5px] text-tinta-suave">Después dile que abra la app, toque “¿Primera vez? Crear mi clave” y use este mismo correo.</p>}
       <PieForm error={error} onCancelar={onListo} />
     </form>
   );

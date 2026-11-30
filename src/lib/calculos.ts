@@ -1,4 +1,4 @@
-import { deudaPedido, totalPedido, type Cliente, type Datos } from "./tipos";
+import { deudaPedido, numeroVenta, pesos, totalPedido, type Cliente, type Datos } from "./tipos";
 
 /** Cuentas que usan varias pantallas: deudas, ventas del día y del mes. */
 
@@ -65,3 +65,30 @@ export const haceDias = (n: number) => (n === 0 ? "hoy" : `hace ${n} ${n === 1 ?
 
 export const fechaCorta = (iso: string) =>
   new Date(iso).toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" });
+
+/**
+ * La nota de venta para mandar por WhatsApp al entregar: qué se llevó, a
+ * cuánto, lo que pagó y lo que queda. Es un comprobante simple, no una boleta.
+ */
+export function comprobante(d: Datos, p: import("./tipos").Pedido) {
+  const cliente = d.clientes.find((c) => c.id === p.clienteId);
+  const lineas = p.lineas.map((l) => {
+    const pr = d.productos.find((x) => x.id === l.productoId);
+    return `• ${l.cantidad.toLocaleString("es-CL")} ${pr?.unidad ?? ""} ${pr?.nombre ?? ""} × ${pesos(l.precio)} = ${pesos(l.cantidad * l.precio)}`;
+  });
+  const total = totalPedido(p);
+  const debe = deudaPedido(p);
+  const texto = [
+    `🥑🥚 *Fresco* · Nota de venta ${numeroVenta(p)}`,
+    new Date(p.fecha).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    "",
+    ...lineas,
+    "",
+    `*Total: ${pesos(total)}*`,
+    p.pagado > 0 ? `Pagado: ${pesos(p.pagado)}${p.metodo ? ` (${p.metodo})` : ""}` : "",
+    debe > 0 ? `Queda pendiente: ${pesos(debe)}` : "✓ Pagado completo",
+    "",
+    `¡Gracias${cliente ? ", " + cliente.nombre.split(" ")[0] : ""}!`,
+  ].filter((x, i, a) => x !== "" || a[i - 1] !== "");
+  return cliente ? whatsapp(cliente.telefono, texto.join("\n")) : "";
+}

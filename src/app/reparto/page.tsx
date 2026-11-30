@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Cargando, Etiqueta, Icono, Pantalla, Tarjeta, Titulo } from "@/components/ui";
-import { mismoDia, whatsapp } from "@/lib/calculos";
+import { comprobante, mismoDia, whatsapp } from "@/lib/calculos";
 import { useDatos } from "@/lib/datos";
 import { cantidad, deudaPedido, pesos, totalPedido, type MetodoPago, type Pedido } from "@/lib/tipos";
 
@@ -136,9 +136,13 @@ export default function Ruta() {
           <Titulo>Entregados hoy</Titulo>
           <ul className="flex flex-col gap-1.5">
             {listos.map((p) => (
-              <li key={p.id} className="flex items-center justify-between rounded-[14px] bg-white/60 px-4 py-2.5 text-[14.5px]">
-                <span className="truncate">✓ {cliente(p.clienteId)?.nombre}</span>
+              <li key={p.id} className="flex items-center justify-between gap-2 rounded-[14px] bg-white/60 py-2 pr-2 pl-4 text-[14.5px]">
+                <span className="min-w-0 flex-1 truncate">✓ {cliente(p.clienteId)?.nombre}</span>
                 {deudaPedido(p) > 0 ? <Etiqueta tono="deuda">debe {pesos(deudaPedido(p))}</Etiqueta> : <Etiqueta tono="ok">pagado</Etiqueta>}
+                {/* la nota de venta, para que el cliente tenga su comprobante */}
+                <a href={comprobante(datos, p)} target="_blank" rel="noopener noreferrer" className="toque flex h-10 shrink-0 items-center gap-1 rounded-full bg-[#25d366] px-3 text-[13px] font-semibold text-white">
+                  <Icono nombre="whatsapp" size={16} /> Nota
+                </a>
               </li>
             ))}
           </ul>

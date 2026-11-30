@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Boton, Campo, INPUT, PieForm, aFechaInput, deFechaInput, numero } from "@/components/panel";
+import { comprobante } from "@/lib/calculos";
 import { useDatos } from "@/lib/datos";
 import { pesos, precioPara, totalPedido, type Linea, type MetodoPago, type Pedido } from "@/lib/tipos";
 
@@ -42,7 +43,7 @@ export default function FormVenta({ pedido, onListo }: { pedido?: Pedido; onList
         // al elegir producto o cambiar la cantidad se sugiere el precio de lista (si no lo escribieron a mano)
         const prod = datos.productos.find((p) => p.id === n.productoId);
         if (prod && ("productoId" in cambio || ("cantidad" in cambio && (l.precio === "" || [prod.precioDetalle, prod.precioMayor].includes(numero(l.precio)))))) {
-          n.precio = String(precioPara(prod, cliente?.tipo, numero(n.cantidad)));
+          n.precio = String(precioPara(prod, cliente, numero(n.cantidad)));
         }
         return n;
       }),
@@ -150,6 +151,11 @@ export default function FormVenta({ pedido, onListo }: { pedido?: Pedido; onList
         <div><dt className="text-tinta-suave">Saldo</dt><dd className={`text-[16px] font-semibold ${total - numero(pagado) > 0 ? "text-deuda" : ""}`}>{pesos(Math.max(0, total - numero(pagado)))}</dd></div>
       </dl>
 
+      {pedido && (
+        <a href={comprobante(datos, pedido)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#1c9e4b] hover:underline">
+          Enviar nota de venta por WhatsApp →
+        </a>
+      )}
       <PieForm
         error={error}
         onCancelar={onListo}
