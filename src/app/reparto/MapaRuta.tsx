@@ -58,12 +58,58 @@ export default function MapaRuta({
     return c?.lat != null && c?.lng != null ? { lat: c.lat, lng: c.lng } : null;
   };
 
-  // mi posición en el mapa mientras está abierto (si dio permiso)
+  /*
+   * La ubicación del teléfono. Los navegadores solo la entregan en páginas
+   * seguras (https) y después de que la persona dice que sí; aquí se ve en
+   * qué estado está y hay un botón para activarla.
+   */
+  const [permiso, setPermiso] = useState<Permiso>(() =>
+    !window.isSecureContext ? "insegura" : !("geolocation" in navigator) ? "no-hay" : "pedir",
+  );
+
+  // si ya la había permitido antes, se activa sola; si la bloqueó, se avisa
   useEffect(() => {
-    if (!abierto || !("geolocation" in navigator)) return;
-    const id = navigator.geolocation.watchPosition((p) => setYo({ lat: p.coords.latitude, lng: p.coords.longitude }), () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
+    if (permiso !== "pedir" || !navigator.permissions?.query) return;
+    let estadoPermiso: PermissionStatus | null = null;
+    const leer = () => estadoPermiso && setPermiso(estadoPermiso.state === "granted" ? "activa" : estadoPermiso.state === "denied" ? "bloqueada" : "pedir");
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((s) => {
+        estadoPermiso = s;
+        leer();
+        s.addEventListener("change", leer);
+      })
+      .catch(() => {});
+    return () => estadoPermiso?.removeEventListener("change", leer);
+  }, [permiso]);
+
+  // mi posición en el mapa mientras está abierto y activada
+  useEffect(() => {
+    if (!abierto || permiso !== "activa") return;
+    const id = navigator.geolocation.watchPosition(
+      (p) => setYo({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      (e) => e.code === e.PERMISSION_DENIED && setPermiso("bloqueada"),
+      { enableHighAccuracy: true, maximumAge: 30000 },
+    );
     return () => navigator.geolocation.clearWatch(id);
-  }, [abierto]);
+  }, [abierto, permiso]);
+
+  /** pide el permiso (el navegador muestra su pregunta) */
+  function activarUbicacion() {
+    setEstado("Pidiendo tu ubicación… acepta en el aviso del navegador.");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setYo({ lat: p.coords.latitude, lng: p.coords.longitude });
+        setPermiso("activa");
+        setEstado("");
+      },
+      (e) => {
+        setPermiso(e.code === e.PERMISSION_DENIED ? "bloqueada" : "pedir");
+        setEstado(e.code === e.PERMISSION_DENIED ? "" : "No se pudo obtener tu ubicación. Revisa que el GPS (ubicación) del teléfono esté encendido y vuelve a intentar.");
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
 
   async function calcular(desde: "bodega" | "yo") {
     if (!usuario || trabajando) return;
@@ -94,7 +140,11 @@ export default function MapaRuta({
       let inicio: Punto | null = null;
       if (desde === "yo") {
         setEstado("Viendo dónde estás…");
-        inicio = await miUbicacion();
+        inicio = await miUbicacion().catch((e: Error) => {
+          if (permiso !== "insegura") setPermiso("bloqueada");
+          throw e;
+        });
+        setPermiso("activa");
       } else inicio = datos.bodega ?? null;
       if (!inicio) {
         setEstado("Viendo dónde estás…");
@@ -144,6 +194,7 @@ export default function MapaRuta({
       {abierto && (
         <>
           <Mapa marcas={marcas} linea={ruta?.linea} alto={320} onToque={(id) => id !== "inicio" && id !== "yo" && onToque(id)} />
+          <Ubicacion permiso={permiso} onActivar={activarUbicacion} />
           {ruta && pendientes.length > 0 && (
             <p className="cifra mt-2 text-[13.5px] text-tinta-suave">
               {ruta.km.toFixed(1).replace(".", ",")} km{ruta.minutos ? ` · unos ${ruta.minutos} min manejando` : ""} · siguiente: <strong className="text-tinta">{cliente(pendientes[0].clienteId)?.nombre}</strong>
@@ -154,7 +205,7 @@ export default function MapaRuta({
               className="toque h-12 rounded-[14px] bg-palta text-[14.5px] font-semibold text-crema disabled:opacity-50">
               {ruta ? "Reordenar desde bodega" : "Ordenar mi ruta"}
             </button>
-            <button type="button" disabled={trabajando || !pendientes.length} onClick={() => calcular("yo")}
+            <button type="button" disabled={trabajando || !pendientes.length || permiso === "insegura" || permiso === "no-hay" || permiso === "bloqueada"} onClick={() => calcular("yo")}
               className="toque h-12 rounded-[14px] border border-linea bg-white text-[14.5px] font-semibold disabled:opacity-50">
               Desde donde estoy
             </button>
@@ -168,5 +219,43 @@ export default function MapaRuta({
         </>
       )}
     </section>
+  );
+}
+
+type Permiso = "activa" | "pedir" | "bloqueada" | "insegura" | "no-hay";
+
+/** El estado de la ubicación del teléfono, con el botón para activarla y qué hacer si está bloqueada. */
+function Ubicacion({ permiso, onActivar }: { permiso: Permiso; onActivar: () => void }) {
+  if (permiso === "activa")
+    return (
+      <p className="mt-2 flex items-center gap-2 text-[13.5px] font-medium text-palta" role="status">
+        <span className="relative flex h-3 w-3"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2c7be5] opacity-60 motion-reduce:hidden" /><span className="relative inline-flex h-3 w-3 rounded-full bg-[#2c7be5]" /></span>
+        Tu ubicación está activa: eres el punto azul.
+      </p>
+    );
+  if (permiso === "pedir")
+    return (
+      <button type="button" onClick={onActivar} className="toque mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[#2c7be5] text-[15px] font-semibold text-white">
+        📍 Activar mi ubicación
+      </button>
+    );
+  return (
+    <div className="mt-2 rounded-[14px] bg-yema-clara px-4 py-3 text-[13.5px] leading-relaxed text-[#6b4700]" role="status">
+      {permiso === "bloqueada" ? (
+        <>
+          <strong>La ubicación está bloqueada para Fresco.</strong> Para activarla:
+          <ol className="mt-1 list-decimal pl-5">
+            <li>Revisa que la ubicación (GPS) del teléfono esté encendida.</li>
+            <li>Toca el ícono a la izquierda de la dirección de la página (🔒 o ⓘ) › <strong>Permisos</strong> › <strong>Ubicación</strong> › <strong>Permitir</strong>.</li>
+            <li>En iPhone: Ajustes › Safari › Ubicación › <strong>Preguntar</strong> o <strong>Permitir</strong>.</li>
+            <li>Vuelve aquí y recarga la página.</li>
+          </ol>
+        </>
+      ) : permiso === "insegura" ? (
+        <>Este link de prueba no es seguro (empieza con http), y los teléfonos solo comparten la ubicación en links seguros (https). En la app publicada funciona sola.</>
+      ) : (
+        <>Este navegador no entrega la ubicación. Prueba con Chrome o Safari actualizados.</>
+      )}
+    </div>
   );
 }
