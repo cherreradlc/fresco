@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { abrirGuia } from "@/components/Guia";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useDatos } from "@/lib/datos";
 import { useAcceso } from "@/lib/sesion";
 import type { Rol } from "@/lib/tipos";
@@ -74,6 +74,62 @@ const tabs = (rol: Rol) => [
   rol === "admin" ? { href: "/panel", label: "Panel", icono: "resumen" as const } : { href: "/reparto/caja", label: "Mi caja", icono: "pedidos" as const },
 ];
 
+/**
+ * La cuenta, arriba a la derecha: quién está conectado, cerrar sesión y (si
+ * es administrador mirando la vista del repartidor) volver al panel.
+ */
+function MenuCuenta({ nombre, rol }: { nombre: string; rol: Rol }) {
+  const { salir } = useDatos();
+  const router = useRouter();
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+
+  // se cierra al tocar fuera o con Esc
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: PointerEvent) => !caja.current?.contains(e.target as Node) && setAbierto(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", fuera);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [abierto]);
+
+  const iniciales = nombre.split(" ").map((x) => x[0]).slice(0, 2).join("");
+  return (
+    <div ref={caja} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        aria-expanded={abierto}
+        aria-haspopup="menu"
+        aria-label={`Cuenta de ${nombre}`}
+        className="toque flex h-10 w-10 items-center justify-center rounded-full bg-palta text-[14px] font-bold text-crema"
+      >
+        {iniciales}
+      </button>
+      {abierto && (
+        <div role="menu" className="entrar absolute top-12 right-0 z-40 w-60 rounded-[18px] border border-linea bg-white p-2 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.35)]">
+          <p className="px-3 pt-2 pb-2.5">
+            <span className="block text-[15px] font-semibold">{nombre}</span>
+            <span className="block text-[13px] text-tinta-suave">{rol === "admin" ? "Administrador" : "Repartidor"}</span>
+          </p>
+          {rol === "admin" && (
+            <button type="button" role="menuitem" onClick={() => router.push("/panel")} className="w-full rounded-[12px] px-3 py-3 text-left text-[15px] hover:bg-cascara">
+              Volver al panel
+            </button>
+          )}
+          <button type="button" role="menuitem" onClick={salir} className="w-full rounded-[12px] px-3 py-3 text-left text-[15px] font-medium text-deuda hover:bg-deuda-clara">
+            Cerrar sesión
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** La pantalla de la app: título arriba, contenido y la barra de abajo. */
 export function Pantalla({ titulo, atras, accion, children }: { titulo: string; atras?: string; accion?: ReactNode; children: ReactNode }) {
   const ruta = usePathname();
@@ -102,6 +158,7 @@ export function Pantalla({ titulo, atras, accion, children }: { titulo: string; 
         >
           ?
         </button>
+        <MenuCuenta nombre={usuario.nombre} rol={usuario.rol} />
       </header>
       <main className="flex-1 px-5 pb-32">
         <EstadoSync />
