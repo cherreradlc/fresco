@@ -62,3 +62,36 @@ body {
     animation: none;
   }
 }
+
+/* la flecha de navegación del mapa de la ruta */
+.fresco-yo {
+  position: relative;
+  width: 40px;
+  height: 40px;
+}
+.fresco-yo-halo {
+  position: absolute;
+  inset: -12px;
+  border-radius: 999px;
+  background: rgb(44 123 229 / 0.2);
+  animation: fresco-respirar 2.2s ease-in-out infinite;
+}
+.fresco-yo-flecha {
+  position: relative;
+  transition: transform 600ms ease;
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.35));
+}
+@keyframes fresco-respirar {
+  50% {
+    transform: scale(1.35);
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fresco-yo-halo {
+    animation: none;
+  }
+  .fresco-yo-flecha {
+    transition: none;
+  }
+}

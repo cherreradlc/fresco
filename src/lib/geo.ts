@@ -137,3 +137,16 @@ export function miUbicacion(): Promise<Punto> {
     );
   });
 }
+
+/** hacia dónde se va de a a b, en grados (0 = norte, 90 = este) */
+export function rumboEntre(a: Punto, b: Punto) {
+  const f1 = (a.lat * Math.PI) / 180;
+  const f2 = (b.lat * Math.PI) / 180;
+  const dl = ((b.lng - a.lng) * Math.PI) / 180;
+  const y = Math.sin(dl) * Math.cos(f2);
+  const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/** "350 m", "1,2 km" */
+export const distancia = (kms: number) => (kms < 1 ? `${Math.max(10, Math.round((kms * 1000) / 10) * 10)} m` : `${kms.toFixed(1).replace(".", ",")} km`);

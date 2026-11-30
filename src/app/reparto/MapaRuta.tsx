@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Mapa, { type Marca } from "@/components/Mapa";
+import { useEffect, useRef, useState } from "react";
+import Mapa, { type Marca, type Modo, type Yo } from "@/components/Mapa";
 import { useDatos } from "@/lib/datos";
-import { calcularRuta, esperar, miUbicacion, ubicar, type Punto } from "@/lib/geo";
+import { calcularRuta, distancia, esperar, km, miUbicacion, rumboEntre, ubicar, type Punto } from "@/lib/geo";
 import { diaClave, type Pedido } from "@/lib/tipos";
 
 /**
@@ -50,7 +50,23 @@ export default function MapaRuta({
   const { datos, usuario, ubicarCliente } = useDatos();
   const [estado, setEstado] = useState("");
   const [trabajando, setTrabajando] = useState(false);
-  const [yo, setYo] = useState<Punto | null>(null);
+  const [yo, setYo] = useState<Yo | null>(null);
+  // "completa" se ve toda la ruta; "seguir" el mapa se acerca y va con la flecha (como en Waze)
+  const [modo, setModo] = useState<Modo>("completa");
+  const previo = useRef<Yo | null>(null);
+
+  /** una posición nueva: hacia dónde va sale del GPS o, si no lo da, de cómo se movió */
+  function moverYo(c: GeolocationCoordinates) {
+    const ahora = { lat: c.latitude, lng: c.longitude };
+    const antes = previo.current;
+    let rumbo = antes?.rumbo ?? null;
+    if (c.heading != null && !Number.isNaN(c.heading) && (c.speed ?? 0) > 0.7) rumbo = c.heading;
+    else if (antes && km(antes, ahora) > 0.008) rumbo = rumboEntre(antes, ahora);
+    // se guarda la posición de referencia solo cuando hubo movimiento real
+    const nuevo = { ...ahora, rumbo };
+    if (!antes || km(antes, ahora) > 0.008) previo.current = nuevo;
+    setYo(nuevo);
+  }
   const [abierto, setAbierto] = useState(true);
   const cliente = (id: string) => datos.clientes.find((c) => c.id === id);
   const lugar = (p: Pedido) => {
@@ -87,7 +103,7 @@ export default function MapaRuta({
   useEffect(() => {
     if (!abierto || permiso !== "activa") return;
     const id = navigator.geolocation.watchPosition(
-      (p) => setYo({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      (p) => moverYo(p.coords),
       (e) => e.code === e.PERMISSION_DENIED && setPermiso("bloqueada"),
       { enableHighAccuracy: true, maximumAge: 30000 },
     );
@@ -99,7 +115,7 @@ export default function MapaRuta({
     setEstado("Pidiendo tu ubicación… acepta en el aviso del navegador.");
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        setYo({ lat: p.coords.latitude, lng: p.coords.longitude });
+        moverYo(p.coords);
         setPermiso("activa");
         setEstado("");
       },
@@ -180,11 +196,10 @@ export default function MapaRuta({
       const l = lugar(p);
       return l ? [{ id: p.id, ...l, etiqueta: String(i + 1), tono: i === 0 ? ("siguiente" as const) : ("pendiente" as const), titulo: `${i + 1}. ${cliente(p.clienteId)?.nombre}` }] : [];
     }),
-    ...(yo ? [{ id: "yo", ...yo, etiqueta: "", tono: "yo" as const, titulo: "Tú estás aquí" }] : []),
   ];
 
   return (
-    <section data-guia="mapa" className="mt-4">
+    <section data-guia="mapa" className="mt-4 scroll-mt-20">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="font-display text-[18px] font-semibold">Mapa de la ruta</h2>
         <button type="button" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} className="text-[14px] font-medium text-palta">
@@ -193,7 +208,35 @@ export default function MapaRuta({
       </div>
       {abierto && (
         <>
-          <Mapa marcas={marcas} linea={ruta?.linea} alto={320} onToque={(id) => id !== "inicio" && id !== "yo" && onToque(id)} />
+          <Mapa marcas={marcas} linea={ruta?.linea} yo={yo} modo={modo} onModo={setModo} alto={modo === "completa" ? 320 : 480} onToque={(id) => id !== "inicio" && onToque(id)}>
+            {/* las dos vistas */}
+            <div className="absolute top-2.5 right-2.5 z-[500] flex overflow-hidden rounded-full border border-black/10 bg-white text-[13px] font-semibold shadow-[0_4px_14px_-4px_rgb(0_0_0/0.35)]" role="group" aria-label="Vista del mapa">
+              <button type="button" aria-pressed={modo === "completa"} onClick={() => setModo("completa")} className={`px-3 py-2 ${modo === "completa" ? "bg-tinta text-crema" : "text-tinta"}`}>
+                Ruta completa
+              </button>
+              <button
+                type="button"
+                aria-pressed={modo !== "completa"}
+                onClick={() => {
+                  if (permiso !== "activa") activarUbicacion();
+                  setModo("seguir");
+                  // el mapa queda arriba y a la vista, como pantalla de navegación
+                  document.querySelector('[data-guia="mapa"]')?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+                }}
+                className={`px-3 py-2 ${modo !== "completa" ? "bg-[#2c7be5] text-white" : "text-tinta"}`}
+              >
+                🧭 Seguirme
+              </button>
+            </div>
+            {/* movió el mapa con el dedo: volver a centrarse */}
+            {modo === "libre" && (
+              <button type="button" onClick={() => setModo("seguir")} className="absolute right-2.5 bottom-[106px] z-[500] rounded-full bg-[#2c7be5] px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_6px_16px_-4px_rgb(0_0_0/0.4)]">
+                ◎ Centrar
+              </button>
+            )}
+            {/* la próxima entrega, abajo, como en una app de navegación */}
+            {modo !== "completa" && pendientes[0] && <Proxima pedido={pendientes[0]} yo={yo} lugar={lugar(pendientes[0])} nombre={cliente(pendientes[0].clienteId)?.nombre ?? ""} direccion={cliente(pendientes[0].clienteId)?.direccion ?? ""} onEntregar={() => { setModo("completa"); onToque(pendientes[0].id); }} />}
+          </Mapa>
           <Ubicacion permiso={permiso} onActivar={activarUbicacion} />
           {ruta && pendientes.length > 0 && (
             <p className="cifra mt-2 text-[13.5px] text-tinta-suave">
@@ -255,6 +298,26 @@ function Ubicacion({ permiso, onActivar }: { permiso: Permiso; onActivar: () => 
         <>Este link de prueba no es seguro (empieza con http), y los teléfonos solo comparten la ubicación en links seguros (https). En la app publicada funciona sola.</>
       ) : (
         <>Este navegador no entrega la ubicación. Prueba con Chrome o Safari actualizados.</>
+      )}
+    </div>
+  );
+}
+
+/** La barra de abajo en modo navegación: a quién se va, a qué distancia, y entregar al llegar. */
+function Proxima({ yo, lugar, nombre, direccion, onEntregar }: { pedido: Pedido; yo: Yo | null; lugar: Punto | null; nombre: string; direccion: string; onEntregar: () => void }) {
+  const d = yo && lugar ? km(yo, lugar) : null;
+  const llego = d != null && d < 0.08;
+  return (
+    <div className={`absolute inset-x-2.5 bottom-7 z-[500] flex items-center gap-3 rounded-[16px] px-4 py-3 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.45)] ${llego ? "bg-palta text-crema" : "bg-tinta text-crema"}`} aria-live="polite">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[12px] opacity-75">{llego ? "Llegaste" : "Siguiente entrega"}</span>
+        <span className="block truncate text-[16px] font-semibold">{nombre}</span>
+        <span className="block truncate text-[12.5px] opacity-75">{direccion}</span>
+      </span>
+      {llego ? (
+        <button type="button" onClick={onEntregar} className="toque shrink-0 rounded-full bg-yema px-4 py-2.5 text-[14px] font-semibold text-tinta">Entregar</button>
+      ) : (
+        <span className="cifra shrink-0 text-right font-display text-[22px] leading-none font-semibold">{d != null ? distancia(d) : "—"}</span>
       )}
     </div>
   );
