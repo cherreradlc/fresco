@@ -12,11 +12,11 @@ export default function Cobrar() {
   const [abriendo, setAbriendo] = useState<string | null>(null);
   const [monto, setMonto] = useState("");
 
-  if (!listo) return <Pantalla titulo="Quién me debe"><Cargando /></Pantalla>;
+  if (!listo) return <Pantalla titulo="Por cobrar"><Cargando /></Pantalla>;
   const lista = deudores(datos);
 
   return (
-    <Pantalla titulo="Quién me debe">
+    <Pantalla titulo="Por cobrar">
       <Tarjeta fondo="bg-deuda-clara" className="entrar flex items-center justify-between">
         <span className="text-[15px] text-deuda">Total por cobrar</span>
         <span className="cifra font-display text-[28px] font-semibold text-deuda">{pesos(totalDeuda(datos))}</span>
@@ -27,7 +27,7 @@ export default function Cobrar() {
       <ul className="mt-4 flex flex-col gap-2.5">
         {lista.map(({ cliente, monto: debe, desde, pedidos }) => {
           const dias = diasDesde(desde);
-          const texto = `Hola ${cliente.nombre.split(" ")[0]}, ¿cómo estás? Te escribo para recordarte que quedó pendiente ${pesos(debe)} de ${pedidos === 1 ? "tu último pedido" : `tus últimos ${pedidos} pedidos`}. Puedes transferirme cuando puedas. ¡Gracias! 🥑🥚`;
+          const texto = `Hola ${cliente.nombre.split(" ")[0]}, ¿cómo estás? Te escribimos de Fresco para recordarte que quedó pendiente ${pesos(debe)} de ${pedidos === 1 ? "tu último pedido" : `tus últimos ${pedidos} pedidos`}. Puedes transferir cuando te acomode. ¡Gracias! 🥑🥚`;
           const abierto = abriendo === cliente.id;
           return (
             <li key={cliente.id} className="entrar">

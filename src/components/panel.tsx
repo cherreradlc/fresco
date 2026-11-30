@@ -78,14 +78,60 @@ export function Filtros({ children }: { children: ReactNode }) {
 }
 
 /** Tabla con scroll propio en pantallas chicas (la página no se corre hacia el lado). */
+/**
+ * Tabla del panel. En el celular cada fila se vuelve una tarjeta con el
+ * nombre de cada dato encima (lo toma de los títulos de la tabla), así no
+ * hay que deslizar hacia el lado para ver el total o el estado.
+ */
 export function Tabla({ children, vacia, guia = "tabla" }: { children: ReactNode; vacia?: string | false; guia?: string }) {
+  const ref = useRef<HTMLTableElement>(null);
+  useEffect(() => {
+    const t = ref.current;
+    if (!t) return;
+    const ths = [...t.querySelectorAll<HTMLTableCellElement>("thead th")];
+    const titulos = ths.map((th) => th.textContent?.replace(/[▲▼]/g, "").trim() ?? "");
+    const ocultas = ths.map((th) => th.dataset.movil === "ocultar");
+    for (const fila of t.querySelectorAll("tbody tr, tfoot tr")) {
+      let col = 0;
+      for (const td of fila.querySelectorAll<HTMLTableCellElement>(":scope > td")) {
+        td.dataset.label = td.colSpan > 1 ? "" : (titulos[col] ?? "");
+        if (td.colSpan <= 1 && ocultas[col]) td.dataset.ocultar = "1";
+        else delete td.dataset.ocultar;
+        col += td.colSpan || 1;
+      }
+    }
+  });
   return (
-    <div data-guia={guia} className="overflow-x-auto rounded-lg border border-[#e1e4dc] bg-white">
-      <table className="w-full min-w-[640px] border-collapse text-[13.5px]">{children}</table>
+    <div data-guia={guia} className="tabla-movil overflow-x-auto rounded-lg border border-[#e1e4dc] bg-white">
+      <table ref={ref} className="w-full min-w-[640px] border-collapse text-[13.5px]">{children}</table>
       {vacia && <p className="px-4 py-8 text-center text-[14px] text-tinta-suave">{vacia}</p>}
     </div>
   );
 }
+/** Título de columna que ordena la tabla al tocarlo. */
+export function ThOrden({ children, campo, orden, onOrden, numero, movil }: { children: ReactNode; campo: string; orden: { campo: string; asc: boolean }; onOrden: (o: { campo: string; asc: boolean }) => void; numero?: boolean; movil?: "ocultar" }) {
+  const activo = orden.campo === campo;
+  return (
+    <th className={numero ? THN : TH} data-movil={movil} aria-sort={activo ? (orden.asc ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => onOrden({ campo, asc: activo ? !orden.asc : !numero })} className={`inline-flex items-center gap-1 uppercase hover:text-tinta ${activo ? "text-tinta" : ""}`}>
+        {children}
+        <span aria-hidden="true" className={activo ? "" : "opacity-30"}>{activo && orden.asc ? "▲" : "▼"}</span>
+      </button>
+    </th>
+  );
+}
+
+/** "Mostrar más" en vez de una lista infinita. */
+export function MostrarMas({ visibles, total, onMas }: { visibles: number; total: number; onMas: () => void }) {
+  if (visibles >= total) return null;
+  return (
+    <div className="mt-3 flex items-center justify-center gap-3 text-[13.5px] text-tinta-suave">
+      Mostrando {visibles} de {total}
+      <Boton onClick={onMas}>Mostrar {Math.min(50, total - visibles)} más</Boton>
+    </div>
+  );
+}
+
 export const TH = "border-b border-[#e1e4dc] bg-[#f6f7f3] px-3 py-2 text-left text-[11.5px] font-semibold tracking-[0.04em] whitespace-nowrap text-tinta-suave uppercase";
 export const THN = TH + " text-right";
 export const TD = "border-b border-[#eef0ea] px-3 py-2 align-middle";

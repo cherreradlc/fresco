@@ -23,14 +23,14 @@ const MENU: { grupo: string; items: Item[] }[] = [
     grupo: "",
     items: [
       { href: "/panel", label: "Inicio", icono: "inicio" },
-      { href: "/panel/dia", label: "Resumen del día", icono: "check" },
+      { href: "/panel/dia", label: "Resumen del día", icono: "portapapeles" },
     ],
   },
   {
     grupo: "Ventas",
     items: [
-      { href: "/panel/ventas", label: "Ventas", icono: "pedidos" },
-      { href: "/panel/fijos", label: "Pedidos fijos", icono: "camion" },
+      { href: "/panel/ventas", label: "Pedidos", icono: "pedidos" },
+      { href: "/panel/fijos", label: "Pedidos fijos", icono: "calendario" },
       { href: "/panel/clientes", label: "Clientes", icono: "clientes" },
       { href: "/panel/cobranza", label: "Cobranza", icono: "cobrar" },
     ],
@@ -45,17 +45,17 @@ const MENU: { grupo: string; items: Item[] }[] = [
   {
     grupo: "Finanzas",
     items: [
-      { href: "/panel/gastos", label: "Gastos", icono: "finanzas" },
+      { href: "/panel/gastos", label: "Gastos", icono: "recibo" },
       { href: "/panel/reportes", label: "Reportes", icono: "resumen" },
     ],
   },
   {
     grupo: "Administración",
     items: [
-      { href: "/panel/negocio", label: "Punto de partida", icono: "camion" },
-      { href: "/panel/usuarios", label: "Usuarios y permisos", icono: "clientes" },
-      { href: "/panel/historial", label: "Historial de cambios", icono: "pedidos" },
-      { href: "/panel/respaldo", label: "Respaldo", icono: "check" },
+      { href: "/panel/negocio", label: "Punto de partida", icono: "pin" },
+      { href: "/panel/usuarios", label: "Usuarios y permisos", icono: "escudo" },
+      { href: "/panel/historial", label: "Historial de cambios", icono: "reloj" },
+      { href: "/panel/respaldo", label: "Respaldo", icono: "nube" },
     ],
   },
 ];

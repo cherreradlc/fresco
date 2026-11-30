@@ -3,6 +3,7 @@
 import { useState } from "react";
 import GuiaPagina from "@/components/GuiaPagina";
 import { Caja, Encabezado, INPUT, Kpi, Pill, TD, TDN, TH, THN, TOTAL, Tabla, aFechaInput, deFechaInput } from "@/components/panel";
+import { useAviso } from "@/components/Avisos";
 import { Icono } from "@/components/ui";
 import { useDatos } from "@/lib/datos";
 import { resumenDia, textoResumen } from "@/lib/resumen";
@@ -14,7 +15,8 @@ import { cantidad, deudaPedido, numeroVenta, pesos, totalPedido } from "@/lib/ti
  * compras, gastos y mermas, y lo que viene mañana.
  */
 export default function ResumenDia() {
-  const { datos, inv } = useDatos();
+  const { datos, inv, recibirRendicion } = useDatos();
+  const avisar = useAviso();
   const [fecha, setFecha] = useState(() => aFechaInput(new Date().toISOString()));
   const dia = new Date(deFechaInput(fecha, 12));
   const r = resumenDia(datos, inv, dia);
@@ -33,7 +35,7 @@ export default function ResumenDia() {
 
       <div data-guia="kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         <Kpi etiqueta="Entregas" valor={`${r.entregados.length} de ${r.pedidos.length}`} detalle={r.pendientes.length ? `${r.pendientes.length} sin entregar` : "todas entregadas"} tono={r.pendientes.length ? "yema" : "ok"} />
-        <Kpi etiqueta="Vendido (entregado)" valor={pesos(r.vendido)} tono="ok" />
+        <Kpi etiqueta="Entregado" valor={pesos(r.vendido)} detalle={`de ${pesos(r.pedidos.reduce((s, p) => s + totalPedido(p), 0))} anotado`} tono="ok" />
         <Kpi etiqueta="Cobrado" valor={pesos(r.cobrado)} detalle={`💵 ${pesos(r.efectivo)} · 📲 ${pesos(r.transferencia)}`} tono="ok" />
         <Kpi etiqueta="Quedó fiado" valor={pesos(r.fiado)} tono={r.fiado ? "deuda" : undefined} />
         <Kpi etiqueta="Ganancia del día" valor={pesos(r.ganancia - r.totalGastos)} detalle="ventas − costo − gastos" />
@@ -69,14 +71,28 @@ export default function ResumenDia() {
                 <p className="px-4 py-4 text-[13.5px] text-tinta-suave">Nadie cobró este día.</p>
               ) : (
                 <table className="w-full text-[13.5px]">
-                  <thead><tr><th className={TH}>Persona</th><th className={THN}>Efectivo</th><th className={THN}>Gastos</th><th className={THN}>Entrega</th></tr></thead>
+                  <thead><tr><th className={TH}>Persona</th><th className={THN}>Efectivo</th><th className={THN}>Gastos</th><th className={THN}>Debe entregar</th></tr></thead>
                   <tbody>
                     {r.porPersona.map((x) => (
                       <tr key={x.usuario.id}>
                         <td className={TD}>{x.usuario.nombre.split(" ")[0]}<span className="block text-[12px] text-tinta-suave">{x.total ? `${x.entregas} de ${x.total} entregas` : "—"}{x.transferencia ? ` · 📲 ${pesos(x.transferencia)}` : ""}</span></td>
                         <td className={TDN}>{pesos(x.efectivo)}</td>
                         <td className={TDN}>{x.gastos ? pesos(x.gastos) : "—"}</td>
-                        <td className={TDN + " font-semibold"}>{pesos(x.entregar)}</td>
+                        <td className={TDN + " font-semibold"}>
+                          {pesos(x.entregar)}
+                          {/* lo que avisó que entregó: el administrador confirma que lo recibió */}
+                          {x.rendiciones.map((r) =>
+                            r.recibida ? (
+                              <span key={r.id} className="mt-1 block text-[12px] font-normal text-palta">✓ Recibido {pesos(r.monto)}</span>
+                            ) : (
+                              <button key={r.id} type="button" onClick={() => { recibirRendicion(r.id); avisar(`✓ Recibiste ${pesos(r.monto)} de ${x.usuario.nombre.split(" ")[0]}`); }}
+                                className="mt-1 block w-full rounded-md bg-yema px-2 py-1 text-[12.5px] font-semibold text-tinta">
+                                Recibí {pesos(r.monto)}
+                              </button>
+                            ),
+                          )}
+                          {x.porRendir > 0 && x.rendido > 0 && <span className="mt-1 block text-[12px] font-normal text-deuda">Faltan {pesos(x.porRendir)}</span>}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

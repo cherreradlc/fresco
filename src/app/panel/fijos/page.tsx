@@ -1,5 +1,6 @@
 "use client";
 
+import { useAviso } from "@/components/Avisos";
 import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Campo, Encabezado, FILA, INPUT, Modal, PieForm, Pill, TD, TDN, TH, THN, Tabla, aFechaInput, numero } from "@/components/panel";
@@ -61,7 +62,8 @@ export default function Fijos() {
 }
 
 function FormFijo({ fijo, onListo }: { fijo?: PedidoFijo; onListo: () => void }) {
-  const { datos, guardarFijo, borrarFijo } = useDatos();
+  const { datos, guardarFijo, borrarFijo, reponer } = useDatos();
+  const avisar = useAviso();
   const [clienteId, setClienteId] = useState(fijo?.clienteId ?? "");
   const [dias, setDias] = useState<number[]>(fijo?.dias ?? [1]);
   const [cant, setCant] = useState<Record<string, string>>(Object.fromEntries((fijo?.lineas ?? []).map((l) => [l.productoId, String(l.cantidad)])));
@@ -78,6 +80,7 @@ function FormFijo({ fijo, onListo }: { fijo?: PedidoFijo; onListo: () => void })
     if (!clienteId) return setError("Elige el cliente.");
     if (!dias.length) return setError("Marca al menos un día.");
     if (!lineas.length) return setError("Escribe cuánto lleva de al menos un producto.");
+    avisar(fijo ? "✓ Pedido fijo actualizado" : "✓ Pedido fijo creado");
     guardarFijo({ id: fijo?.id, clienteId, dias, lineas, activo, nota: nota.trim() || undefined, saltar: saltar.filter((d) => d >= hoy) });
     onListo();
   }
@@ -128,7 +131,7 @@ function FormFijo({ fijo, onListo }: { fijo?: PedidoFijo; onListo: () => void })
         <input id="fijo-activo" type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} className="h-4 w-4 accent-[#3f6b22]" />
         <label htmlFor="fijo-activo">Activo (desmárcalo para pausarlo, por ejemplo en vacaciones)</label>
       </span>
-      <PieForm error={error} onCancelar={onListo} onBorrar={fijo ? () => { if (confirm("¿Eliminar este pedido fijo? Las ventas ya creadas se mantienen.")) { borrarFijo(fijo.id); onListo(); } } : undefined} />
+      <PieForm error={error} onCancelar={onListo} onBorrar={fijo ? () => { borrarFijo(fijo.id); onListo(); avisar("Pedido fijo eliminado (los pedidos ya creados se mantienen)", { accion: { texto: "Deshacer", hacer: () => reponer("fijos", [fijo], "Recuperó un pedido fijo") } }); } : undefined} />
     </form>
   );
 }

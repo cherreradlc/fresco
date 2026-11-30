@@ -82,6 +82,14 @@ service cloud.firestore {
       allow write: if admin();
     }
 
+    // la caja que entrega el repartidor: la anota él (a su nombre) y la confirma un administrador
+    match /rendiciones/{id} {
+      allow read: if activo();
+      allow create: if activo() && request.resource.data.usuarioId == correo();
+      allow update: if admin();
+      allow delete: if false;
+    }
+
     match /config/{id} {
       allow read: if activo();
       allow write: if admin();

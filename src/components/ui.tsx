@@ -63,6 +63,49 @@ const PATHS = {
       <path d="M4 20h16M6 16v-5M10 16V8M14 16v-3M18 16V5" />
     </>
   ),
+  calendario: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M4 10h16M9 3v4M15 3v4M8.5 14.5l2 2 4-4" />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" />
+      <circle cx="12" cy="10" r="2.4" />
+    </>
+  ),
+  escudo: (
+    <>
+      <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" />
+      <circle cx="12" cy="10.5" r="2.2" />
+      <path d="M8.6 15.5a3.6 3.6 0 0 1 6.8 0" />
+    </>
+  ),
+  reloj: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  nube: (
+    <>
+      <path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 11 3.5 3.5 0 0 0 7 18z" />
+      <path d="M12 15v-4.5M10 12.5l2-2 2 2" />
+    </>
+  ),
+  recibo: (
+    <>
+      <path d="M6 3h12v18l-2.5-1.5L13 21l-2-1.5L9 21l-2.5-1.5L6 21z" />
+      <path d="M9 8h6M9 12h6M9 16h3" />
+    </>
+  ),
+  portapapeles: (
+    <>
+      <rect x="5" y="4.5" width="14" height="16.5" rx="2" />
+      <path d="M9 4.5V3h6v1.5M8.5 12l2.2 2.2L15.5 9.5" />
+    </>
+  ),
   telefono: <path d="M6 3h3l1.5 5-2 1.5a11 11 0 0 0 6 6l1.5-2 5 1.5v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z" />,
 } as const;
 
@@ -71,7 +114,7 @@ const tabs = (rol: Rol) => [
   { href: "/reparto", label: "Ruta", icono: "camion" as const },
   { href: "/pedidos/nuevo", label: "Nuevo", icono: "mas" as const, grande: true },
   { href: "/cobrar", label: "Cobrar", icono: "cobrar" as const },
-  rol === "admin" ? { href: "/panel", label: "Panel", icono: "resumen" as const } : { href: "/reparto/caja", label: "Mi caja", icono: "pedidos" as const },
+  rol === "admin" ? { href: "/panel", label: "Panel", icono: "resumen" as const } : { href: "/reparto/resumen", label: "Mi día", icono: "portapapeles" as const },
 ];
 
 /**
@@ -117,7 +160,7 @@ function MenuCuenta({ nombre, rol }: { nombre: string; rol: Rol }) {
             <span className="block text-[13px] text-tinta-suave">{rol === "admin" ? "Administrador" : "Repartidor"}</span>
           </p>
           <button type="button" role="menuitem" onClick={() => router.push(rol === "admin" ? "/panel/dia" : "/reparto/resumen")} className="w-full rounded-[12px] px-3 py-3 text-left text-[15px] hover:bg-cascara">
-            Resumen del día
+            {rol === "admin" ? "Resumen del día" : "Mi día"}
           </button>
           {rol === "admin" && (
             <button type="button" role="menuitem" onClick={() => router.push("/panel")} className="w-full rounded-[12px] px-3 py-3 text-left text-[15px] hover:bg-cascara">

@@ -40,9 +40,12 @@ export function resumenDia(d: Datos, inv: Inventario, dia: Date, soloDe?: string
       const tr = cobros.filter((c) => c.usuarioId === u.id && c.metodo === "transferencia").reduce((s, c) => s + c.monto, 0);
       const ga = d.gastos.filter((g) => g.creadoPor === u.id && mismoDia(g.fecha, dia)).reduce((s, g) => s + g.monto, 0);
       const ent = d.pedidos.filter((p) => mismoDia(p.fecha, dia) && p.repartidorId === u.id);
-      return { usuario: u, efectivo: ef, transferencia: tr, gastos: ga, entregar: ef - ga, entregas: ent.filter((p) => p.entregado).length, total: ent.length };
+      // lo que ya entregó de su caja ese día, y si un administrador lo recibió
+      const rinde = d.rendiciones.filter((r) => r.usuarioId === u.id && mismoDia(r.fecha, dia));
+      const rendido = rinde.reduce((s, r) => s + r.monto, 0);
+      return { usuario: u, efectivo: ef, transferencia: tr, gastos: ga, entregar: ef - ga, rendido, porRendir: Math.max(0, ef - ga - rendido), rendiciones: rinde, entregas: ent.filter((p) => p.entregado).length, total: ent.length };
     })
-    .filter((x) => x.efectivo || x.transferencia || x.gastos || x.total);
+    .filter((x) => x.efectivo || x.transferencia || x.gastos || x.total || x.rendido);
 
   const manana = new Date(dia);
   manana.setDate(manana.getDate() + 1);

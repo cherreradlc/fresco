@@ -16,7 +16,7 @@ import nodemailer from "nodemailer";
  */
 export const maxDuration = 60;
 
-const COLECCIONES = ["productos", "clientes", "pedidos", "compras", "ajustes", "gastos", "usuarios", "fijos", "historial"] as const;
+const COLECCIONES = ["productos", "clientes", "pedidos", "compras", "ajustes", "gastos", "usuarios", "fijos", "rendiciones", "historial"] as const;
 
 function base() {
   if (!getApps().length) {

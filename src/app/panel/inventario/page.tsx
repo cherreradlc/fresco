@@ -1,5 +1,6 @@
 "use client";
 
+import { useAviso } from "@/components/Avisos";
 import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Campo, Encabezado, FILA, INPUT, Modal, PieForm, Pill, TD, TDN, TH, THN, Tabla, aFechaInput, deFechaInput, fechaTabla, numero, porcentaje } from "@/components/panel";
@@ -24,8 +25,8 @@ export default function Inventario() {
       <Tabla>
         <thead>
           <tr>
-            <th className={TH}>Producto</th><th className={THN}>Stock</th><th className={THN}>Costo prom.</th><th className={THN}>Valor</th>
-            <th className={THN}>Precio detalle</th><th className={THN}>Margen</th><th className={THN}>Precio mayor</th><th className={THN}>Margen</th><th className={THN}>Mayor desde</th><th className={TH}>Estado</th>
+            <th className={TH}>Producto</th><th className={THN}>Stock</th><th className={THN}>Costo prom.</th><th className={THN} data-movil="ocultar">Valor</th>
+            <th className={THN}>Precio detalle</th><th className={THN}>Margen</th><th className={THN}>Precio mayor</th><th className={THN}>Margen</th><th className={THN} data-movil="ocultar">Mayor desde</th><th className={TH}>Estado</th>
           </tr>
         </thead>
         <tbody>
@@ -83,6 +84,7 @@ export default function Inventario() {
 
 function FormProducto({ producto, onListo }: { producto?: Producto; onListo: () => void }) {
   const { guardarProducto, borrarProducto, datos } = useDatos();
+  const avisar = useAviso();
   const [f, setF] = useState({
     nombre: producto?.nombre ?? "",
     emoji: producto?.emoji ?? "📦",
@@ -102,6 +104,7 @@ function FormProducto({ producto, onListo }: { producto?: Producto; onListo: () 
     e.preventDefault();
     if (!f.nombre.trim()) return setError("Escribe el nombre.");
     if (!(numero(f.precioDetalle) > 0) || !(numero(f.precioMayor) > 0)) return setError("Escribe los dos precios de venta.");
+    avisar(producto ? "✓ Producto actualizado" : "✓ Producto agregado");
     guardarProducto({
       id: producto?.id, nombre: f.nombre.trim(), emoji: f.emoji, unidad: f.unidad, precioDetalle: numero(f.precioDetalle), precioMayor: numero(f.precioMayor),
       minMayor: numero(f.minMayor), alerta: numero(f.alerta), disponible: f.disponible,
@@ -141,7 +144,8 @@ function FormProducto({ producto, onListo }: { producto?: Producto; onListo: () 
 }
 
 function FormAjuste({ ajuste, onListo }: { ajuste?: Ajuste; onListo: () => void }) {
-  const { datos, guardarAjuste, borrarAjuste } = useDatos();
+  const { datos, guardarAjuste, borrarAjuste, reponer } = useDatos();
+  const avisar = useAviso();
   const [fecha, setFecha] = useState(aFechaInput(ajuste?.fecha ?? new Date().toISOString()));
   const [productoId, setProductoId] = useState(ajuste?.productoId ?? datos.productos[0]?.id ?? "");
   const [sentido, setSentido] = useState<"menos" | "mas">(ajuste && ajuste.cantidad > 0 ? "mas" : "menos");
@@ -152,6 +156,7 @@ function FormAjuste({ ajuste, onListo }: { ajuste?: Ajuste; onListo: () => void 
   function guardar(e: React.FormEvent) {
     e.preventDefault();
     if (!(numero(cant) > 0)) return setError("Escribe la cantidad.");
+    avisar("✓ Ajuste de stock anotado");
     guardarAjuste({ id: ajuste?.id, fecha: deFechaInput(fecha, 18), productoId, cantidad: (sentido === "menos" ? -1 : 1) * numero(cant), motivo: motivo.trim() || "Ajuste", creadoPor: ajuste?.creadoPor });
     onListo();
   }
@@ -172,7 +177,7 @@ function FormAjuste({ ajuste, onListo }: { ajuste?: Ajuste; onListo: () => void 
       <Campo etiqueta="Cantidad"><input inputMode="decimal" value={cant} onChange={(e) => setCant(e.target.value)} className={INPUT + " cifra"} /></Campo>
       <Campo etiqueta="Motivo" className="sm:col-span-2"><input value={motivo} onChange={(e) => setMotivo(e.target.value)} className={INPUT} /></Campo>
       <div className="sm:col-span-2">
-        <PieForm error={error} onCancelar={onListo} onBorrar={ajuste ? () => { borrarAjuste(ajuste.id); onListo(); } : undefined} />
+        <PieForm error={error} onCancelar={onListo} onBorrar={ajuste ? () => { borrarAjuste(ajuste.id); onListo(); avisar("Ajuste eliminado", { accion: { texto: "Deshacer", hacer: () => reponer("ajustes", [ajuste], "Recuperó un ajuste de stock") } }); } : undefined} />
       </div>
     </form>
   );

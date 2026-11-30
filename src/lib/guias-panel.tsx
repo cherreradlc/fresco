@@ -24,11 +24,11 @@ export const GUIAS_PANEL = {
     cierre("el resumen"),
   ],
   ventas: [
-    { titulo: "Ventas", texto: "Todas las ventas en una tabla, como en un sistema contable: con filtros, totales y la ganancia de cada una." },
-    { objetivo: "acciones", titulo: "Crear y exportar", texto: <><strong>+ Nueva venta</strong> abre el formulario. <strong>Exportar a Excel</strong> descarga lo que estás viendo con los filtros puestos.</> },
+    { titulo: "Pedidos", texto: "Todos los pedidos en una tabla, como en un sistema contable: con filtros, totales y la ganancia de cada uno. Un pedido cuenta como venta cuando se entrega." },
+    { objetivo: "acciones", titulo: "Crear y exportar", texto: <><strong>+ Nuevo pedido</strong> abre el formulario. <strong>Exportar a Excel</strong> descarga lo que estás viendo con los filtros puestos.</> },
     { objetivo: "filtros", titulo: "Filtros", texto: "Elige las fechas, un cliente, o muestra solo lo que falta entregar o lo que tiene saldo. También puedes buscar por número o nombre." },
-    { objetivo: "tabla", titulo: "Toca una venta para corregirla", texto: <>Puedes cambiar los <strong>kilos, el precio</strong>, lo pagado, la fecha o el repartidor, o eliminarla. Las que empiezan con <strong>F</strong> vienen de un pedido fijo. Abajo están los totales.</> },
-    cierre("ventas"),
+    { objetivo: "tabla", titulo: "Toca un pedido para corregirlo", texto: <>Puedes cambiar los <strong>kilos, el precio</strong>, lo pagado, la fecha o el repartidor, o eliminarla. Las que empiezan con <strong>F</strong> vienen de un pedido fijo. Abajo están los totales.</> },
+    cierre("los pedidos"),
   ],
   fijos: [
     { titulo: "Pedidos fijos", texto: "Para clientes que piden lo mismo cada semana. La app crea sola la venta de hoy y la de mañana, con el precio que le corresponde a ese cliente." },

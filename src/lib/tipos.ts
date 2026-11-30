@@ -140,6 +140,12 @@ export type Usuario = {
 /** Quién hizo qué y cuándo: los dos administradores ven todo lo que cambió. */
 export type Registro = { id: string; fecha: string; usuarioId: string; texto: string };
 
+/**
+ * El repartidor entrega el efectivo del día al terminar. Queda pendiente
+ * hasta que un administrador confirma que lo recibió.
+ */
+export type Rendicion = { id: string; usuarioId: string; fecha: string; monto: number; recibida?: string; recibidaPor?: string };
+
 export type Datos = {
   productos: Producto[];
   clientes: Cliente[];
@@ -150,6 +156,7 @@ export type Datos = {
   usuarios: Usuario[];
   historial: Registro[];
   fijos: PedidoFijo[];
+  rendiciones: Rendicion[];
   /** ventas totales de meses anteriores, para la proyección */
   historico: { mes: string; ventas: number }[];
   ultimoRespaldo?: string;

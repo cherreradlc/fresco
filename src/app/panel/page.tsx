@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Guia from "@/components/Guia";
+import PrimerosPasos from "./PrimerosPasos";
 import { GUIA_ADMIN } from "@/lib/guias";
 import { Caja, Encabezado, Kpi, Pill, TD, TDN, TH, THN, Tabla, fechaTabla } from "@/components/panel";
 import { deudores, diasDesde, finDelDia, inicioDelDia, inicioDelMes, mismoDia, totalDeuda } from "@/lib/calculos";
@@ -23,7 +24,7 @@ export default function Inicio() {
   const dias = Array.from({ length: 14 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - 13 + i);
-    const monto = datos.pedidos.filter((p) => mismoDia(p.fecha, d)).reduce((s, p) => s + totalPedido(p), 0);
+    const monto = datos.pedidos.filter((p) => p.entregado && mismoDia(p.fecha, d)).reduce((s, p) => s + totalPedido(p), 0);
     return { d, monto };
   });
   const max = Math.max(1, ...dias.map((x) => x.monto));
@@ -34,6 +35,11 @@ export default function Inicio() {
     ...deudores(datos)
       .filter((x) => diasDesde(x.desde) > (x.cliente.plazo ?? 7))
       .map((x) => ({ texto: `${x.cliente.nombre} pasó su plazo: debe ${pesos(x.monto)} hace ${diasDesde(x.desde)} días`, href: "/panel/cobranza", tono: "deuda" as const })),
+    ...datos.rendiciones.filter((r) => !r.recibida).map((r) => ({ texto: `${datos.usuarios.find((u) => u.id === r.usuarioId)?.nombre.split(" ")[0]} entregó ${pesos(r.monto)} de caja: confirma que lo recibiste`, href: "/panel/dia", tono: "yema" as const, etiqueta: "Caja" })),
+    ...(() => {
+      const atrasadas = datos.pedidos.filter((p) => !p.entregado && new Date(p.fecha) < inicioDelDia());
+      return atrasadas.length ? [{ texto: `${atrasadas.length} ${atrasadas.length === 1 ? "pedido atrasado" : "pedidos atrasados"} sin entregar de días anteriores`, href: "/panel/ventas?estado=atrasadas", tono: "deuda" as const, etiqueta: "Entrega" }] : [];
+    })(),
     ...datos.compras.filter((c) => !c.pagada).map((c) => ({ texto: `Compra por pagar a ${c.proveedor}: ${pesos(c.cantidad * c.costoUnitario)}`, href: "/panel/compras", tono: "info" as const })),
   ];
 
@@ -42,22 +48,23 @@ export default function Inicio() {
       <Encabezado ruta="Inicio" titulo={`Hola, ${usuario?.nombre.split(" ")[0]}`}>
         <span data-guia="acciones" className="flex flex-wrap gap-2">
         <Link href="/panel/dia" className={`inline-flex h-9 items-center rounded-md px-3.5 text-[13.5px] font-medium ${new Date().getHours() >= 17 ? "bg-tinta text-white" : "border border-[#d5d9cf] bg-white hover:bg-[#f4f5f1]"}`}>Resumen del día</Link>
-        <Link href="/panel/ventas?nueva=1" className="inline-flex h-9 items-center rounded-md bg-palta px-3.5 text-[13.5px] font-medium text-white hover:bg-palta-oscura">+ Nueva venta</Link>
+        <Link href="/panel/ventas?nueva=1" className="inline-flex h-9 items-center rounded-md bg-palta px-3.5 text-[13.5px] font-medium text-white hover:bg-palta-oscura">+ Nuevo pedido</Link>
         <Link href="/panel/compras?nueva=1" className="inline-flex h-9 items-center rounded-md border border-[#d5d9cf] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#f4f5f1]">+ Ingresar compra</Link>
         </span>
       </Encabezado>
       {usuario && <Guia id={`admin-${usuario.id}`} pasos={GUIA_ADMIN} auto />}
+      <PrimerosPasos />
 
       <div data-guia="kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-        <Kpi etiqueta="Vendido hoy" valor={pesos(hoy.ventas)} detalle={`${hoy.pedidos} ventas`} tono="ok" />
-        <Kpi etiqueta="Vendido este mes" valor={pesos(mes.ventas)} detalle={`${mes.pedidos} ventas`} tono="ok" />
+        <Kpi etiqueta="Entregado hoy" valor={pesos(hoy.ventas)} detalle={`${hoy.pedidos} entregados · ${hoy.porEntregar} por entregar (${pesos(hoy.anotado - hoy.ventas)})`} tono="ok" />
+        <Kpi etiqueta="Entregado este mes" valor={pesos(mes.ventas)} detalle={`${mes.pedidos} pedidos entregados`} tono="ok" />
         <Kpi etiqueta="Ganancia del mes" valor={pesos(mes.final)} detalle={`después de costos y gastos · ${Math.round(mes.margen * 100)}%`} />
         <Kpi etiqueta="Por cobrar" valor={pesos(totalDeuda(datos))} detalle={`${deudores(datos).length} clientes`} tono="deuda" />
         <Kpi etiqueta="Inventario a costo" valor={pesos(valorInventario)} detalle="lo que hay en bodega" tono="yema" />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <Caja titulo="Ventas de los últimos 14 días">
+        <Caja titulo="Entregado en los últimos 14 días">
           <div className="flex h-44 items-end gap-1.5" role="img" aria-label="Gráfico de ventas diarias">
             {dias.map(({ d, monto }) => (
               <div key={d.toISOString()} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
@@ -78,7 +85,7 @@ export default function Inicio() {
               {alertas.slice(0, 6).map((a, i) => (
                 <li key={i}>
                   <Link href={a.href} className="flex items-start gap-2 text-[13.5px] hover:underline">
-                    <Pill tono={a.tono}>{a.tono === "yema" ? "Stock" : a.tono === "deuda" ? "Cobro" : "Pago"}</Pill>
+                    <Pill tono={a.tono}>{"etiqueta" in a && a.etiqueta ? String(a.etiqueta) : a.tono === "yema" ? "Stock" : a.tono === "deuda" ? "Cobro" : "Pago"}</Pill>
                     <span>{a.texto}</span>
                   </Link>
                 </li>

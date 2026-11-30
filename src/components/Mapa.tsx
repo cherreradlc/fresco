@@ -115,6 +115,12 @@ export default function Mapa({
   const flecha = useRef<ML.Marker | null>(null);
   const [cargado, setCargado] = useState(false);
   const [falla, setFalla] = useState(false);
+  // si tarda mucho (señal débil) o no hay internet, se explica en vez de quedar en blanco
+  const [lento, setLento] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLento(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
   // lo más reciente, sin volver a dibujar el mapa por ello
   const ultimo = useRef({ onToque, onMover, onModo, modo, yo, marcas, linea });
   useEffect(() => {
@@ -247,7 +253,13 @@ export default function Mapa({
   return (
     <div className={`relative isolate overflow-hidden rounded-[18px] border border-linea bg-[#f6f1e4] transition-[height] duration-300 motion-reduce:transition-none ${className}`} style={{ height: alto }}>
       <div ref={caja} className="z-0 h-full w-full" role="region" aria-label="Mapa" data-ruta={linea?.length ?? 0} />
-      {!cargado && <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-[14px] text-tinta-suave">{falla ? "Este teléfono no puede mostrar el mapa." : "Cargando mapa…"}</p>}
+      {!cargado && <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-[14px] text-tinta-suave">{falla
+            ? "Este teléfono no puede mostrar el mapa."
+            : typeof navigator !== "undefined" && !navigator.onLine
+              ? "Sin señal: el mapa aparece cuando vuelva la conexión. La lista de abajo funciona igual."
+              : lento
+                ? "El mapa está tardando (¿señal débil?). La lista de abajo funciona igual."
+                : "Cargando mapa…"}</p>}
       {children}
     </div>
   );

@@ -50,7 +50,7 @@ export default function Cobranza() {
           {lista.map((x) => {
             const t = tramos(x.cliente.id);
             const fuera = diasDesde(x.desde) > (x.cliente.plazo ?? 7);
-            const texto = `Hola ${x.cliente.nombre.split(" ")[0]}, ¿cómo estás? Te escribo para recordarte que quedó pendiente ${pesos(x.monto)} de ${x.pedidos === 1 ? "tu último pedido" : `tus últimos ${x.pedidos} pedidos`}. ¡Gracias! 🥑🥚`;
+            const texto = `Hola ${x.cliente.nombre.split(" ")[0]}, ¿cómo estás? Te escribimos de Fresco para recordarte que quedó pendiente ${pesos(x.monto)} de ${x.pedidos === 1 ? "tu último pedido" : `tus últimos ${x.pedidos} pedidos`}. ¡Gracias! 🥑🥚`;
             return (
               <tr key={x.cliente.id}>
                 <td className={TD + " font-medium whitespace-nowrap"}>{x.cliente.nombre} {fuera && <Pill tono="deuda">Fuera de plazo</Pill>}</td>

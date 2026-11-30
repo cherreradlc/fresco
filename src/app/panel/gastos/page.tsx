@@ -1,5 +1,6 @@
 "use client";
 
+import { useAviso } from "@/components/Avisos";
 import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Campo, Encabezado, FILA, INPUT, Modal, PieForm, TD, TDN, TH, THN, TOTAL, Tabla, aFechaInput, deFechaInput, fechaTabla, numero } from "@/components/panel";
@@ -44,7 +45,8 @@ export default function Gastos() {
 }
 
 function FormGasto({ gasto, onListo }: { gasto?: Gasto; onListo: () => void }) {
-  const { guardarGasto, borrarGasto } = useDatos();
+  const { guardarGasto, borrarGasto, reponer } = useDatos();
+  const avisar = useAviso();
   const [fecha, setFecha] = useState(aFechaInput(gasto?.fecha ?? new Date().toISOString()));
   const [categoria, setCategoria] = useState<Gasto["categoria"]>(gasto?.categoria ?? "Bencina");
   const [monto, setMonto] = useState(gasto ? String(gasto.monto) : "");
@@ -57,6 +59,7 @@ function FormGasto({ gasto, onListo }: { gasto?: Gasto; onListo: () => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         if (!(numero(monto) > 0)) return setError("Escribe el monto.");
+        avisar(gasto ? "✓ Gasto corregido" : "✓ Gasto anotado");
         guardarGasto({ id: gasto?.id, fecha: deFechaInput(fecha), categoria, monto: numero(monto), nota: nota.trim() || undefined, creadoPor: gasto?.creadoPor });
         onListo();
       }}
@@ -67,7 +70,7 @@ function FormGasto({ gasto, onListo }: { gasto?: Gasto; onListo: () => void }) {
       </Campo>
       <Campo etiqueta="Monto"><input inputMode="numeric" value={monto} onChange={(e) => setMonto(e.target.value)} className={INPUT + " cifra"} /></Campo>
       <Campo etiqueta="Nota"><input value={nota} onChange={(e) => setNota(e.target.value)} className={INPUT} /></Campo>
-      <div className="sm:col-span-2"><PieForm error={error} onCancelar={onListo} onBorrar={gasto ? () => { borrarGasto(gasto.id); onListo(); } : undefined} /></div>
+      <div className="sm:col-span-2"><PieForm error={error} onCancelar={onListo} onBorrar={gasto ? () => { borrarGasto(gasto.id); onListo(); avisar("Gasto eliminado", { accion: { texto: "Deshacer", hacer: () => reponer("gastos", [gasto], "Recuperó un gasto eliminado") } }); } : undefined} /></div>
     </form>
   );
 }

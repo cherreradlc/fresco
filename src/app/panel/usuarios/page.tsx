@@ -1,5 +1,6 @@
 "use client";
 
+import { useAviso } from "@/components/Avisos";
 import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Caja, Campo, Encabezado, FILA, INPUT, Modal, PieForm, Pill, TD, TH, Tabla } from "@/components/panel";
@@ -73,6 +74,7 @@ export default function Usuarios() {
 
 function FormUsuario({ u, onListo }: { u?: Usuario; onListo: () => void }) {
   const { datos, usuario, guardarUsuario, enNube } = useDatos();
+  const avisar = useAviso();
   const [nombre, setNombre] = useState(u?.nombre ?? "");
   const [correo, setCorreo] = useState(u?.correo ?? "");
   const [rol, setRol] = useState<Rol>(u?.rol ?? "repartidor");
@@ -88,6 +90,7 @@ function FormUsuario({ u, onListo }: { u?: Usuario; onListo: () => void }) {
     if (datos.usuarios.some((x) => x.id !== u?.id && x.correo.toLowerCase() === correo.trim().toLowerCase())) return setError("Ya hay alguien con ese correo.");
     // siempre tiene que quedar al menos un administrador con acceso
     if ((rol !== "admin" || !activo) && u?.rol === "admin" && adminsActivos === 0) return setError("Tiene que quedar al menos un administrador con acceso.");
+    avisar(u ? "✓ Cambios guardados" : `✓ ${nombre.trim()} agregado. Ahora debe crear su clave con su correo.`);
     guardarUsuario({ id: u?.id, nombre: nombre.trim(), correo: correo.trim().toLowerCase(), rol, activo });
     onListo();
   }

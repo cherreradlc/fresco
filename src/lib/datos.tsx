@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { datosDeEjemplo } from "./ejemplo";
 import { calcularInventario, type Inventario } from "./inventario";
 import { hayNube, nube } from "./nube";
-import type { Ajuste, Bodega, Cliente, Compra, Datos, Gasto, MetodoPago, Pedido, PedidoFijo, Producto, Usuario } from "./tipos";
+import type { Ajuste, Bodega, Cliente, Rendicion, Compra, Datos, Gasto, MetodoPago, Pedido, PedidoFijo, Producto, Usuario } from "./tipos";
 import { diaClave, numeroVenta, precioPara, totalPedido } from "./tipos";
 
 /**
@@ -27,12 +27,12 @@ import { diaClave, numeroVenta, precioPara, totalPedido } from "./tipos";
  * guarda una copia completa en el dispositivo (las últimas 7).
  */
 
-const CLAVE = "fresco:datos:v7";
-const CLAVE_COPIAS = "fresco:copias:v7";
+const CLAVE = "fresco:datos:v8";
+const CLAVE_COPIAS = "fresco:copias:v8";
 const CLAVE_SESION = "fresco-sesion";
 
 /** las colecciones de la base, en el mismo orden que los campos de Datos */
-const COLECCIONES = ["productos", "clientes", "pedidos", "compras", "ajustes", "gastos", "usuarios", "fijos", "historial"] as const;
+const COLECCIONES = ["productos", "clientes", "pedidos", "compras", "ajustes", "gastos", "usuarios", "fijos", "rendiciones", "historial"] as const;
 type Coleccion = (typeof COLECCIONES)[number];
 
 export type Copia = { fecha: string; datos: Datos };
@@ -57,6 +57,11 @@ type Acciones = {
   editarPedido: (id: string, cambios: Partial<Pedido>) => void;
   borrarPedido: (id: string) => void;
   marcarEntregado: (id: string, entregado: boolean) => void;
+  /**
+   * Entrega de una vez todos los pedidos de una parada y anota lo cobrado
+   * (repartido de lo más antiguo a lo más nuevo). Un solo cambio en el historial.
+   */
+  entregar: (ids: string[], monto: number, metodo: MetodoPago) => void;
   registrarPago: (pedidoId: string, monto: number, metodo?: MetodoPago) => void;
   /** reparte un pago entre las deudas del cliente, de la más antigua a la más nueva */
   pagarCliente: (clienteId: string, monto: number, metodo?: MetodoPago) => void;
@@ -78,6 +83,12 @@ type Acciones = {
   /** guarda dónde queda un cliente (el repartidor también puede, solo esto) */
   ubicarCliente: (id: string, lat: number, lng: number) => void;
   guardarBodega: (b: Bodega) => void;
+  /** el repartidor entrega el efectivo del día */
+  rendirCaja: (monto: number) => void;
+  /** un administrador confirma que lo recibió */
+  recibirRendicion: (id: string) => void;
+  /** vuelve a dejar unos documentos como estaban (para "Deshacer") */
+  reponer: (col: "pedidos" | "clientes" | "compras" | "gastos" | "ajustes" | "fijos", docs: { id: string }[], texto: string) => void;
   borrarFijo: (id: string) => void;
 
   copias: () => Copia[];
@@ -90,7 +101,7 @@ const Ctx = createContext<Acciones | null>(null);
 
 const nuevoId = (p: string) => p + Math.random().toString(36).slice(2, 9);
 const ahora = () => new Date().toISOString();
-const VACIO: Datos = { productos: [], clientes: [], pedidos: [], compras: [], ajustes: [], gastos: [], usuarios: [], fijos: [], historial: [], historico: [] };
+const VACIO: Datos = { productos: [], clientes: [], pedidos: [], compras: [], ajustes: [], gastos: [], usuarios: [], fijos: [], rendiciones: [], historial: [], historico: [] };
 
 function leerCopias(): Copia[] {
   try {
@@ -324,7 +335,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     (p: Omit<Pedido, "id" | "creado">) => {
       const nuevo: Pedido = { ...p, id: nuevoId("p"), creado: ahora(), creadoPor: quien.current };
       if (nuevo.pagado > 0 && !nuevo.cobros) nuevo.cobros = [{ fecha: ahora(), monto: nuevo.pagado, metodo: p.metodo ?? "efectivo", usuarioId: quien.current }];
-      cambiar((d) => ({ ...d, pedidos: [nuevo, ...d.pedidos] }), (d) => `Anotó una venta a ${nombreCliente(d, p.clienteId)} por ${plata(totalPedido(nuevo))}`);
+      cambiar((d) => ({ ...d, pedidos: [nuevo, ...d.pedidos] }), (d) => `Anotó un pedido de ${nombreCliente(d, p.clienteId)} por ${plata(totalPedido(nuevo))}`);
       return nuevo;
     },
     [cambiar],
@@ -332,7 +343,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
 
   const editarPedido = useCallback(
     (id: string, cambios: Partial<Pedido>) =>
-      cambiar((d) => ({ ...d, pedidos: d.pedidos.map((p) => (p.id === id ? { ...p, ...cambios } : p)) }), (d) => `Corrigió la venta ${num(d, id)} de ${nombreCliente(d, d.pedidos.find((p) => p.id === id)?.clienteId ?? "")}`),
+      cambiar((d) => ({ ...d, pedidos: d.pedidos.map((p) => (p.id === id ? { ...p, ...cambios } : p)) }), (d) => `Corrigió el pedido ${num(d, id)} de ${nombreCliente(d, d.pedidos.find((p) => p.id === id)?.clienteId ?? "")}`),
     [cambiar],
   );
 
@@ -349,7 +360,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
         },
         (d) => {
           const p = d.pedidos.find((x) => x.id === id);
-          return `Borró la venta ${num(d, id)}${p ? ` de ${nombreCliente(d, p.clienteId)} por ${plata(totalPedido(p))}` : ""}`;
+          return `Borró el pedido ${num(d, id)}${p ? ` de ${nombreCliente(d, p.clienteId)} por ${plata(totalPedido(p))}` : ""}`;
         },
       ),
     [cambiar],
@@ -357,7 +368,38 @@ export function DatosProvider({ children }: { children: ReactNode }) {
 
   const marcarEntregado = useCallback(
     (id: string, entregado: boolean) =>
-      cambiar((d) => ({ ...d, pedidos: d.pedidos.map((p) => (p.id === id ? { ...p, entregado } : p)) }), (d) => `${entregado ? "Entregó" : "Desmarcó como entregada"} la venta ${num(d, id)} de ${nombreCliente(d, d.pedidos.find((p) => p.id === id)?.clienteId ?? "")}`),
+      cambiar((d) => ({ ...d, pedidos: d.pedidos.map((p) => (p.id === id ? { ...p, entregado } : p)) }), (d) => `${entregado ? "Entregó" : "Desmarcó como entregado"} el pedido ${num(d, id)} de ${nombreCliente(d, d.pedidos.find((p) => p.id === id)?.clienteId ?? "")}`),
+    [cambiar],
+  );
+
+  const entregar = useCallback(
+    (ids: string[], monto: number, metodo: MetodoPago) =>
+      cambiar(
+        (d) => {
+          let resta = monto;
+          const orden = d.pedidos.filter((p) => ids.includes(p.id)).sort((a, b) => a.fecha.localeCompare(b.fecha));
+          const abonos = new Map<string, number>();
+          for (const p of orden) {
+            const abono = Math.max(0, Math.min(totalPedido(p) - p.pagado, resta));
+            if (abono > 0) abonos.set(p.id, abono);
+            resta -= abono;
+          }
+          return {
+            ...d,
+            pedidos: d.pedidos.map((p) => {
+              if (!ids.includes(p.id)) return p;
+              const a = abonos.get(p.id) ?? 0;
+              return a > 0
+                ? { ...p, entregado: true, pagado: p.pagado + a, metodo, cobros: [...(p.cobros ?? []), { fecha: ahora(), monto: a, metodo, usuarioId: quien.current }] }
+                : { ...p, entregado: true };
+            }),
+          };
+        },
+        (d) => {
+          const p = d.pedidos.find((x) => ids.includes(x.id));
+          return `Entregó a ${nombreCliente(d, p?.clienteId ?? "")}${monto > 0 ? ` y cobró ${plata(monto)} (${metodo})` : " (quedó debiendo)"}`;
+        },
+      ),
     [cambiar],
   );
 
@@ -372,7 +414,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
             return { ...p, pagado: p.pagado + abono, metodo, cobros: [...(p.cobros ?? []), { fecha: ahora(), monto: abono, metodo, usuarioId: quien.current }] };
           }),
         }),
-        `Cobró ${plata(monto)} (${metodo}) de la venta ${num(baseRef.current, pedidoId)}`,
+        `Cobró ${plata(monto)} (${metodo}) del pedido ${num(baseRef.current, pedidoId)}`,
       ),
     [cambiar],
   );
@@ -522,6 +564,37 @@ export function DatosProvider({ children }: { children: ReactNode }) {
       cambiar((d) => ({ ...d, clientes: d.clientes.map((c) => (c.id === id ? { ...c, lat, lng } : c)) }), null),
     [cambiar],
   );
+  const rendirCaja = useCallback(
+    (monto: number) => {
+      const r: Rendicion = { id: nuevoId("e"), usuarioId: quien.current, fecha: ahora(), monto };
+      cambiar((d) => ({ ...d, rendiciones: [r, ...d.rendiciones] }), `Entregó la caja: ${plata(monto)} en efectivo`);
+    },
+    [cambiar],
+  );
+  const recibirRendicion = useCallback(
+    (id: string) =>
+      cambiar(
+        (d) => ({ ...d, rendiciones: d.rendiciones.map((r) => (r.id === id ? { ...r, recibida: ahora(), recibidaPor: quien.current } : r)) }),
+        (d) => {
+          const r = d.rendiciones.find((x) => x.id === id);
+          return `Recibió la caja de ${d.usuarios.find((u) => u.id === r?.usuarioId)?.nombre ?? "un repartidor"}: ${plata(r?.monto ?? 0)}`;
+        },
+      ),
+    [cambiar],
+  );
+  const reponer = useCallback(
+    (col: "pedidos" | "clientes" | "compras" | "gastos" | "ajustes" | "fijos", docs: { id: string }[], texto: string) =>
+      cambiar((d) => {
+        const lista = d[col] as { id: string }[];
+        const ids = new Set(docs.map((x) => x.id));
+        // los que existen se reemplazan; los borrados vuelven al principio
+        const resto = lista.map((x) => (ids.has(x.id) ? docs.find((y) => y.id === x.id)! : x));
+        const nuevos = docs.filter((x) => !lista.some((y) => y.id === x.id));
+        return { ...d, [col]: [...nuevos, ...resto] } as Datos;
+      }, texto),
+    [cambiar],
+  );
+
   const guardarBodega = useCallback(
     (b: Bodega) => cambiar((d) => ({ ...d, bodega: b }), `Cambió el punto de partida de la ruta: ${b.direccion}`),
     [cambiar],
@@ -584,14 +657,14 @@ export function DatosProvider({ children }: { children: ReactNode }) {
   const valor = useMemo(
     () => ({
       datos, inv, listo, usuario, cuenta, enNube: hayNube, sync, entrar, salir,
-      guardarPedido, editarPedido, borrarPedido, marcarEntregado, registrarPago, pagarCliente,
+      guardarPedido, editarPedido, borrarPedido, marcarEntregado, entregar, registrarPago, pagarCliente,
       guardarCliente, borrarCliente, guardarProducto, actualizarProducto, borrarProducto,
-      guardarCompra, borrarCompra, guardarAjuste, borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, guardarFijo, borrarFijo, ubicarCliente, guardarBodega,
+      guardarCompra, borrarCompra, guardarAjuste, borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, guardarFijo, borrarFijo, ubicarCliente, guardarBodega, rendirCaja, recibirRendicion, reponer,
       copias, restaurar, marcarRespaldo, reiniciar,
     }),
-    [datos, inv, listo, usuario, cuenta, sync, entrar, salir, guardarPedido, editarPedido, borrarPedido, marcarEntregado, registrarPago, pagarCliente,
+    [datos, inv, listo, usuario, cuenta, sync, entrar, salir, guardarPedido, editarPedido, borrarPedido, marcarEntregado, entregar, registrarPago, pagarCliente,
       guardarCliente, borrarCliente, guardarProducto, actualizarProducto, borrarProducto, guardarCompra, borrarCompra, guardarAjuste,
-      borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, guardarFijo, borrarFijo, ubicarCliente, guardarBodega, copias, restaurar, marcarRespaldo, reiniciar],
+      borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, guardarFijo, borrarFijo, ubicarCliente, guardarBodega, rendirCaja, recibirRendicion, reponer, copias, restaurar, marcarRespaldo, reiniciar],
   );
   // las pantallas recién se dibujan con los datos y la hora real:
   // antes de eso (y al armar la página en el servidor) se ve la bienvenida

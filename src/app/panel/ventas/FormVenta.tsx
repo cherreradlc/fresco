@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Boton, Campo, INPUT, PieForm, aFechaInput, deFechaInput, numero } from "@/components/panel";
 import { comprobante } from "@/lib/calculos";
+import { useAviso } from "@/components/Avisos";
 import { useDatos } from "@/lib/datos";
-import { pesos, precioPara, totalPedido, type Linea, type MetodoPago, type Pedido } from "@/lib/tipos";
+import { numeroVenta, pesos, precioPara, totalPedido, type Linea, type MetodoPago, type Pedido } from "@/lib/tipos";
 
 /**
  * Crear o corregir una venta: cliente, fecha, repartidor y cada línea con
@@ -12,9 +13,13 @@ import { pesos, precioPara, totalPedido, type Linea, type MetodoPago, type Pedid
  * precio de lista se pone solo al elegir el producto.
  */
 export default function FormVenta({ pedido, onListo }: { pedido?: Pedido; onListo: () => void }) {
-  const { datos, inv, usuario, guardarPedido, editarPedido, borrarPedido } = useDatos();
+  const { datos, inv, usuario, guardarPedido, editarPedido, borrarPedido, guardarCliente, reponer } = useDatos();
+  const avisar = useAviso();
   const repartidores = datos.usuarios.filter((u) => u.rol === "repartidor" && u.activo);
   const [clienteId, setClienteId] = useState(pedido?.clienteId ?? "");
+  // el cliente se busca escribiendo (con muchos clientes una lista larga no sirve)
+  const [busca, setBusca] = useState(datos.clientes.find((c) => c.id === pedido?.clienteId)?.nombre ?? "");
+  const [nuevo, setNuevo] = useState<{ nombre: string; telefono: string; direccion: string; tipo: "detalle" | "mayorista" } | null>(null);
   const [fecha, setFecha] = useState(aFechaInput(pedido?.fecha ?? new Date().toISOString()));
   const [repartidorId, setRepartidorId] = useState(pedido?.repartidorId ?? repartidores[0]?.id ?? "");
   const [lineas, setLineas] = useState<{ productoId: string; cantidad: string; precio: string }[]>(
@@ -51,7 +56,7 @@ export default function FormVenta({ pedido, onListo }: { pedido?: Pedido; onList
 
   function guardar(e: React.FormEvent) {
     e.preventDefault();
-    if (!clienteId) return setError("Elige el cliente.");
+    if (!clienteId) return setError(busca ? "Ese cliente no existe: elígelo de la lista o toca “+ Nuevo cliente”." : "Elige el cliente.");
     if (limpias.length === 0) return setError("Agrega al menos un producto con su cantidad.");
     if (limpias.some((l) => l.precio <= 0)) return setError("Revisa los precios: hay uno en cero.");
     const pago = Math.min(numero(pagado), total);
@@ -62,18 +67,58 @@ export default function FormVenta({ pedido, onListo }: { pedido?: Pedido; onList
       const cobros = abono > 0 ? [...(pedido.cobros ?? []), { fecha: new Date().toISOString(), monto: abono, metodo, usuarioId: usuario?.id ?? "" }] : pedido.cobros;
       editarPedido(pedido.id, { ...datosVenta, cobros });
     } else guardarPedido(datosVenta);
+    avisar(pedido ? "✓ Cambios guardados" : "✓ Pedido creado");
     onListo();
   }
 
   return (
     <form onSubmit={guardar} noValidate>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Campo etiqueta="Cliente" className="sm:col-span-2">
-          <select value={clienteId} onChange={(e) => setClienteId(e.target.value)} className={INPUT}>
-            <option value="">Elegir…</option>
-            {datos.clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre} ({c.tipo})</option>)}
-          </select>
-        </Campo>
+        <div className="sm:col-span-2">
+          {nuevo ? (
+            <fieldset className="rounded-lg border border-palta/40 bg-brote/40 p-3">
+              <legend className="px-1 text-[12.5px] font-semibold text-palta">Cliente nuevo</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input aria-label="Nombre" placeholder="Nombre" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} className={INPUT} />
+                <input aria-label="WhatsApp" placeholder="WhatsApp: 9 1234 5678" inputMode="tel" value={nuevo.telefono} onChange={(e) => setNuevo({ ...nuevo, telefono: e.target.value })} className={INPUT} />
+                <input aria-label="Dirección" placeholder="Dirección y comuna" value={nuevo.direccion} onChange={(e) => setNuevo({ ...nuevo, direccion: e.target.value })} className={INPUT} />
+                <select aria-label="Tipo" value={nuevo.tipo} onChange={(e) => setNuevo({ ...nuevo, tipo: e.target.value as "detalle" | "mayorista" })} className={INPUT}>
+                  <option value="detalle">Detalle</option><option value="mayorista">Mayorista</option>
+                </select>
+              </div>
+              <div className="mt-2 flex gap-2">
+                <Boton tipo="primario" onClick={() => {
+                  const dig = nuevo.telefono.replace(/\D/g, "").replace(/^56/, "");
+                  if (!nuevo.nombre.trim()) return setError("Escribe el nombre del cliente nuevo.");
+                  if (dig.length !== 9) return setError("El WhatsApp del cliente nuevo debe tener 9 dígitos.");
+                  const c = guardarCliente({ nombre: nuevo.nombre.trim(), telefono: "56" + dig, direccion: nuevo.direccion.trim(), tipo: nuevo.tipo });
+                  setClienteId(c.id); setBusca(c.nombre); setNuevo(null); setError("");
+                  avisar(`✓ Cliente agregado: ${c.nombre}`);
+                }}>Agregar cliente</Boton>
+                <Boton onClick={() => setNuevo(null)}>Cancelar</Boton>
+              </div>
+            </fieldset>
+          ) : (
+            <Campo etiqueta="Cliente">
+              <span className="flex gap-2">
+                <input
+                  list="clientes-venta"
+                  value={busca}
+                  placeholder="Escribe para buscar…"
+                  onChange={(e) => {
+                    setBusca(e.target.value);
+                    const c = datos.clientes.find((x) => x.nombre.toLowerCase() === e.target.value.trim().toLowerCase());
+                    setClienteId(c?.id ?? "");
+                  }}
+                  className={INPUT}
+                />
+                <datalist id="clientes-venta">{datos.clientes.map((c) => <option key={c.id} value={c.nombre}>{c.tipo === "mayorista" ? "Mayorista" : "Detalle"}</option>)}</datalist>
+                <Boton className="shrink-0" onClick={() => setNuevo({ nombre: busca, telefono: "", direccion: "", tipo: "detalle" })}>+ Nuevo cliente</Boton>
+              </span>
+              {busca && !clienteId && <span className="text-[12px] text-[#8a5c00]">Elige un cliente de la lista o crea uno nuevo.</span>}
+            </Campo>
+          )}
+        </div>
         <Campo etiqueta="Fecha de entrega">
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className={INPUT} />
         </Campo>
@@ -121,6 +166,10 @@ export default function FormVenta({ pedido, onListo }: { pedido?: Pedido; onList
       <div className="mt-3 grid gap-3 sm:grid-cols-4">
         <Campo etiqueta="Pagado">
           <input inputMode="numeric" value={pagado} onChange={(e) => setPagado(e.target.value)} className={INPUT + " cifra"} />
+          <span className="flex gap-1.5">
+            <button type="button" onClick={() => setPagado(String(total))} className="rounded bg-brote px-2 py-1 text-[12px] font-semibold text-palta">Pagó todo</button>
+            <button type="button" onClick={() => setPagado("0")} className="rounded bg-[#eef0ea] px-2 py-1 text-[12px] font-semibold text-tinta-suave">No pagó</button>
+          </span>
         </Campo>
         <Campo etiqueta="Forma de pago">
           <select value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoPago)} className={INPUT}>
@@ -159,8 +208,8 @@ export default function FormVenta({ pedido, onListo }: { pedido?: Pedido; onList
       <PieForm
         error={error}
         onCancelar={onListo}
-        onBorrar={pedido ? () => { if (confirm("¿Eliminar esta venta? Las cantidades vuelven al stock.")) { borrarPedido(pedido.id); onListo(); } } : undefined}
-        guardar={pedido ? "Guardar cambios" : "Crear venta"}
+        onBorrar={pedido ? () => { borrarPedido(pedido.id); onListo(); avisar(`Pedido ${numeroVenta(pedido)} eliminado`, { accion: { texto: "Deshacer", hacer: () => reponer("pedidos", [pedido], `Recuperó el pedido ${numeroVenta(pedido)}`) } }); } : undefined}
+        guardar={pedido ? "Guardar cambios" : "Crear pedido"}
       />
     </form>
   );

@@ -208,7 +208,7 @@ export default function MapaRuta({
       </div>
       {abierto && (
         <>
-          <Mapa marcas={marcas} linea={ruta?.linea} yo={yo} modo={modo} onModo={setModo} alto={modo === "completa" ? 320 : 480} onToque={(id) => id !== "inicio" && onToque(id)}>
+          <Mapa marcas={marcas} linea={ruta?.linea} yo={yo} modo={modo} onModo={setModo} alto={modo === "completa" ? 230 : 480} onToque={(id) => id !== "inicio" && onToque(id)}>
             {/* las dos vistas */}
             <div className="absolute top-2.5 right-2.5 z-[500] flex overflow-hidden rounded-full border border-black/10 bg-white text-[13px] font-semibold shadow-[0_4px_14px_-4px_rgb(0_0_0/0.35)]" role="group" aria-label="Vista del mapa">
               <button type="button" aria-pressed={modo === "completa"} onClick={() => setModo("completa")} className={`px-3 py-2 ${modo === "completa" ? "bg-tinta text-crema" : "text-tinta"}`}>

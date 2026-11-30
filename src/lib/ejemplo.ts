@@ -108,6 +108,7 @@ export function datosDeEjemplo(): Datos {
     ajustes,
     gastos,
     usuarios,
+    rendiciones: [],
     fijos: [
       { id: "f1", clienteId: "c6", dias: [1, 4], lineas: [{ productoId: "huevo", cantidad: 3 }, { productoId: "palta", cantidad: 4 }], activo: true },
       { id: "f2", clienteId: "c2", dias: [2, 5], lineas: [{ productoId: "palta", cantidad: 8 }], activo: true, nota: "Antes del almuerzo" },

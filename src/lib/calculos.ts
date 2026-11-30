@@ -70,7 +70,9 @@ export const fechaCorta = (iso: string) =>
  * La nota de venta para mandar por WhatsApp al entregar: qué se llevó, a
  * cuánto, lo que pagó y lo que queda. Es un comprobante simple, no una boleta.
  */
-export function comprobante(d: Datos, p: import("./tipos").Pedido) {
+export function comprobante(d: Datos, entrada: import("./tipos").Pedido | import("./tipos").Pedido[]) {
+  const ps = Array.isArray(entrada) ? entrada : [entrada];
+  const p = { ...ps[0], lineas: ps.flatMap((x) => x.lineas), pagado: ps.reduce((s, x) => s + x.pagado, 0) };
   const cliente = d.clientes.find((c) => c.id === p.clienteId);
   const lineas = p.lineas.map((l) => {
     const pr = d.productos.find((x) => x.id === l.productoId);
@@ -79,7 +81,7 @@ export function comprobante(d: Datos, p: import("./tipos").Pedido) {
   const total = totalPedido(p);
   const debe = deudaPedido(p);
   const texto = [
-    `🥑🥚 *Fresco* · Nota de venta ${numeroVenta(p)}`,
+    `🥑🥚 *Fresco* · Nota de venta ${ps.map((x) => numeroVenta(x)).join(" + ")}`,
     new Date(p.fecha).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
     "",
     ...lineas,

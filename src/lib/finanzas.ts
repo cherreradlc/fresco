@@ -18,9 +18,16 @@ export const enRango = (iso: string, desde: Date, hasta: Date) => {
   return f >= desde && f <= hasta;
 };
 
-/** Resultado de un período: lo vendido, lo que costó, los gastos y lo que queda. */
+/**
+ * Resultado de un período. Una venta cuenta cuando se ENTREGA (no cuando se
+ * anota): así todas las pantallas dicen lo mismo. "anotado" es lo que hay en
+ * pedidos para esos días, entregado o no.
+ */
 export function resultado(d: Datos, inv: Inventario, desde: Date, hasta: Date) {
-  const pedidos = d.pedidos.filter((p) => enRango(p.fecha, desde, hasta));
+  const delPeriodo = d.pedidos.filter((p) => enRango(p.fecha, desde, hasta));
+  const pedidos = delPeriodo.filter((p) => p.entregado);
+  const anotado = delPeriodo.reduce((s, p) => s + totalPedido(p), 0);
+  const porEntregar = delPeriodo.length - pedidos.length;
   const ventas = pedidos.reduce((s, p) => s + totalPedido(p), 0);
   const costo = pedidos.reduce((s, p) => s + (inv.costoPedido.get(p.id) ?? 0), 0);
   const gastos = d.gastos.filter((g) => enRango(g.fecha, desde, hasta));
@@ -32,12 +39,12 @@ export function resultado(d: Datos, inv: Inventario, desde: Date, hasta: Date) {
   const final = bruta - totalGastos - mermas;
   const porCategoria = new Map<string, number>();
   for (const g of gastos) porCategoria.set(g.categoria, (porCategoria.get(g.categoria) ?? 0) + g.monto);
-  return { pedidos: pedidos.length, ventas, costo, bruta, gastos: totalGastos, porCategoria, mermas, final, margen: ventas ? final / ventas : 0 };
+  return { pedidos: pedidos.length, anotado, porEntregar, ventas, costo, bruta, gastos: totalGastos, porCategoria, mermas, final, margen: ventas ? final / ventas : 0 };
 }
 
 /** Por producto: cuánto se vendió, a qué precio promedio y cuánto dejó. */
 export function porProducto(d: Datos, desde: Date, hasta: Date) {
-  const pedidos = d.pedidos.filter((p) => enRango(p.fecha, desde, hasta));
+  const pedidos = d.pedidos.filter((p) => p.entregado && enRango(p.fecha, desde, hasta));
   // costo por línea: se reparte el costo del pedido según la cantidad de cada producto al costo de su lote
   return d.productos
     .map((pr) => {

@@ -27,7 +27,7 @@ export default function Reportes() {
   const prods = porProducto(datos, desde, hasta);
   const clientes = datos.clientes
     .map((c) => {
-      const ps = datos.pedidos.filter((p) => p.clienteId === c.id && enRango(p.fecha, desde, hasta));
+      const ps = datos.pedidos.filter((p) => p.clienteId === c.id && p.entregado && enRango(p.fecha, desde, hasta));
       return { c, ventas: ps.reduce((s, p) => s + totalPedido(p), 0), ganancia: ps.reduce((s, p) => s + gananciaPedido(inv, p), 0), n: ps.length };
     })
     .filter((x) => x.n > 0)
@@ -65,7 +65,7 @@ export default function Reportes() {
       </Filtros>
 
       <div data-guia="kpis" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi etiqueta="Ventas" valor={pesos(r.ventas)} detalle={`${r.pedidos} ventas`} tono="ok" />
+        <Kpi etiqueta="Ventas entregadas" valor={pesos(r.ventas)} detalle={`${r.pedidos} pedidos${r.porEntregar ? ` · ${r.porEntregar} sin entregar aún` : ""}`} tono="ok" />
         <Kpi etiqueta="Ganancia bruta" valor={pesos(r.bruta)} detalle={porcentaje(r.ventas ? r.bruta / r.ventas : 0) + " de las ventas"} />
         <Kpi etiqueta="Gastos y mermas" valor={pesos(r.gastos + r.mermas)} tono="yema" />
         <Kpi etiqueta="Ganancia final" valor={pesos(r.final)} detalle={porcentaje(r.margen) + " de las ventas"} tono={r.final >= 0 ? "ok" : "deuda"} />

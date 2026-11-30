@@ -2,7 +2,7 @@
 
 import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
-import { Campo, Encabezado, Filtros, INPUT, TD, TH, Tabla } from "@/components/panel";
+import { Campo, Encabezado, Filtros, INPUT, MostrarMas, TD, TH, Tabla } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
 
 /** Todo lo que se anotó o cambió, con quién y cuándo. Nadie puede borrar esta lista. */
@@ -10,6 +10,7 @@ export default function Historial() {
   const { datos } = useDatos();
   const [quien, setQuien] = useState("");
   const [busca, setBusca] = useState("");
+  const [cuantos, setCuantos] = useState(100);
   const lista = datos.historial.filter((r) => (!quien || r.usuarioId === quien) && r.texto.toLowerCase().includes(busca.toLowerCase()));
   const nombre = (id: string) => datos.usuarios.find((u) => u.id === id)?.nombre ?? "—";
 
@@ -29,7 +30,7 @@ export default function Historial() {
       <Tabla vacia={lista.length === 0 && "Sin cambios."}>
         <thead><tr><th className={TH}>Fecha y hora</th><th className={TH}>Persona</th><th className={TH}>Qué hizo</th></tr></thead>
         <tbody>
-          {lista.map((r) => (
+          {lista.slice(0, cuantos).map((r) => (
             <tr key={r.id}>
               <td className={TD + " cifra whitespace-nowrap"}>{new Date(r.fecha).toLocaleString("es-CL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
               <td className={TD + " whitespace-nowrap"}>{nombre(r.usuarioId)}</td>
@@ -38,6 +39,7 @@ export default function Historial() {
           ))}
         </tbody>
       </Tabla>
+      <MostrarMas visibles={Math.min(cuantos, lista.length)} total={lista.length} onMas={() => setCuantos((n) => n + 50)} />
     </>
   );
 }

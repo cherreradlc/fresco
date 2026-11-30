@@ -1,5 +1,6 @@
 "use client";
 
+import { useAviso } from "@/components/Avisos";
 import GuiaPagina from "@/components/GuiaPagina";
 import { useEffect, useState } from "react";
 import { Boton, Caja, Campo, Encabezado, FILA, Filtros, INPUT, Modal, PieForm, Pill, TD, TDN, TH, THN, TOTAL, Tabla, aFechaInput, deFechaInput, fechaTabla, numero } from "@/components/panel";
@@ -83,7 +84,7 @@ export default function Compras() {
         <thead>
           <tr>
             <th className={TH}>Fecha</th><th className={TH}>Lote</th><th className={THN}>Comprado</th><th className={THN}>Precio unit.</th>
-            <th className={THN}>Total pagado</th><th className={THN}>Vendido · queda</th><th className={THN}>Vendido en</th><th className={THN}>Ganancia</th><th className={TH}>Pago</th>
+            <th className={THN} data-movil="ocultar">Total pagado</th><th className={THN}>Vendido · queda</th><th className={THN}>Vendido en</th><th className={THN}>Ganancia</th><th className={TH}>Pago</th>
           </tr>
         </thead>
         <tbody>
@@ -131,7 +132,8 @@ export default function Compras() {
 }
 
 function FormCompra({ compra, onListo }: { compra?: Compra; onListo: () => void }) {
-  const { datos, guardarCompra, borrarCompra } = useDatos();
+  const { datos, guardarCompra, borrarCompra, reponer } = useDatos();
+  const avisar = useAviso();
   const [fecha, setFecha] = useState(aFechaInput(compra?.fecha ?? new Date().toISOString()));
   const [proveedor, setProveedor] = useState(compra?.proveedor ?? "");
   const [productoId, setProductoId] = useState(compra?.productoId ?? datos.productos[0]?.id ?? "");
@@ -154,6 +156,7 @@ function FormCompra({ compra, onListo }: { compra?: Compra; onListo: () => void 
     if (!proveedor.trim()) return setError("Escribe a quién se le compró.");
     if (!(numero(cant) > 0)) return setError("Escribe cuánto se compró.");
     if (!(numero(unit) > 0)) return setError("Escribe cuánto se pagó (por unidad o el total).");
+    avisar(compra ? "✓ Compra corregida" : `✓ Compra ingresada: +${numero(cant)} ${prod?.unidad ?? ""} al stock`);
     guardarCompra({ id: compra?.id, fecha: deFechaInput(fecha, 7), proveedor: proveedor.trim(), productoId, cantidad: numero(cant), costoUnitario: numero(unit), pagada, nota: nota.trim() || undefined, creadoPor: compra?.creadoPor });
     onListo();
   }
@@ -190,7 +193,7 @@ function FormCompra({ compra, onListo }: { compra?: Compra; onListo: () => void 
         <PieForm
           error={error}
           onCancelar={onListo}
-          onBorrar={compra ? () => { if (confirm("¿Eliminar esta compra? Su cantidad sale del stock.")) { borrarCompra(compra.id); onListo(); } } : undefined}
+          onBorrar={compra ? () => { borrarCompra(compra.id); onListo(); avisar("Compra eliminada (su cantidad salió del stock)", { accion: { texto: "Deshacer", hacer: () => reponer("compras", [compra], "Recuperó una compra eliminada") } }); } : undefined}
           guardar={compra ? "Guardar cambios" : "Ingresar compra"}
         />
       </div>

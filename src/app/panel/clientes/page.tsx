@@ -1,5 +1,6 @@
 "use client";
 
+import { useAviso } from "@/components/Avisos";
 import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Campo, Encabezado, FILA, Filtros, INPUT, Modal, PieForm, Pill, TD, TDN, TH, THN, Tabla, fechaTabla, numero } from "@/components/panel";
@@ -44,7 +45,7 @@ export default function Clientes() {
       </Filtros>
       <Tabla vacia={lista.length === 0 && "No hay clientes con esa búsqueda."}>
         <thead>
-          <tr><th className={TH}>Cliente</th><th className={TH}>Tipo</th><th className={TH}>Dirección</th><th className={THN}>Este mes</th><th className={THN}>Saldo</th><th className={TH}>Última compra</th><th className={TH} /></tr>
+          <tr><th className={TH}>Cliente</th><th className={TH}>Tipo</th><th className={TH} data-movil="ocultar">Dirección</th><th className={THN}>Este mes</th><th className={THN}>Saldo</th><th className={TH}>Última compra</th><th className={TH} /></tr>
         </thead>
         <tbody>
           {lista.map((c) => {
@@ -75,7 +76,8 @@ export default function Clientes() {
 }
 
 function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => void }) {
-  const { datos, guardarCliente, borrarCliente, ubicarCliente } = useDatos();
+  const { datos, guardarCliente, borrarCliente, ubicarCliente, reponer } = useDatos();
+  const avisar = useAviso();
   const [f, setF] = useState({
     nombre: cliente?.nombre ?? "",
     tipo: cliente?.tipo ?? ("detalle" as TipoCliente),
@@ -97,6 +99,7 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
     if (!f.nombre.trim()) return setError("Escribe el nombre.");
     if (dig.length !== 9) return setError("El teléfono debe tener 9 dígitos, por ejemplo 9 1234 5678.");
     const especiales = Object.fromEntries(Object.entries(precios).filter(([, v]) => numero(v) > 0).map(([k, v]) => [k, numero(v)]));
+    avisar(cliente ? "✓ Cliente actualizado" : "✓ Cliente agregado");
     const guardado = guardarCliente({
       id: cliente?.id, nombre: f.nombre.trim(), tipo: f.tipo, telefono: "56" + dig, direccion: f.direccion.trim(), plazo: numero(f.plazo), nota: f.nota.trim() || undefined,
       precios: Object.keys(especiales).length ? especiales : undefined,
@@ -139,7 +142,7 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
             onCancelar={onListo}
             onBorrar={cliente ? () => {
               if (pedidos.length) return setError(`Tiene ${pedidos.length} ventas registradas: no se puede borrar sin perder ese historial.`);
-              if (confirm(`¿Eliminar a ${cliente.nombre}?`)) { borrarCliente(cliente.id); onListo(); }
+              borrarCliente(cliente.id); onListo(); avisar(`${cliente.nombre} eliminado`, { accion: { texto: "Deshacer", hacer: () => reponer("clientes", [cliente], `Recuperó el cliente ${cliente.nombre}`) } });
             } : undefined}
           />
         </div>

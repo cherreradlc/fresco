@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
+import { AvisosProvider } from "@/components/Avisos";
 import Offline from "@/components/Offline";
 import { DatosProvider } from "@/lib/datos";
 import "./globals.css";
@@ -24,7 +25,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${bricolage.variable} ${inter.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <DatosProvider>{children}</DatosProvider>
+        <DatosProvider>
+          <AvisosProvider>{children}</AvisosProvider>
+        </DatosProvider>
         <Offline />
       </body>
     </html>

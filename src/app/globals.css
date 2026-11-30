@@ -95,3 +95,55 @@ body {
     transition: none;
   }
 }
+
+/* tablas del panel en el celular: cada fila es una tarjeta */
+@media (max-width: 639px) {
+  .tabla-movil table {
+    min-width: 0 !important;
+  }
+  .tabla-movil thead {
+    display: none;
+  }
+  .tabla-movil tbody tr,
+  .tabla-movil tfoot tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #eef0ea;
+  }
+  .tabla-movil td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    border: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    max-width: none !important;
+    overflow: visible !important;
+  }
+  .tabla-movil td::before {
+    content: attr(data-label);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-tinta-suave);
+  }
+  .tabla-movil td[data-label=""]::before {
+    display: none;
+  }
+  /* lo primero (número o nombre) va arriba, a lo ancho */
+  .tabla-movil tbody td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+}
+@media (max-width: 639px) {
+  /* columnas que en el celular sobran: se ven al abrir el registro */
+  .tabla-movil td[data-ocultar] {
+    display: none !important;
+  }
+}

@@ -27,7 +27,7 @@ export const GUIA_ADMIN: Paso[] = [
   {
     objetivo: "acciones",
     titulo: "Lo que más vas a usar",
-    texto: <><strong>+ Nueva venta</strong> para anotar un pedido y <strong>+ Ingresar compra</strong> cuando llega mercadería: ahí escribes los kilos y cuánto pagaste.</>,
+    texto: <><strong>+ Nuevo pedido</strong> para anotar un pedido y <strong>+ Ingresar compra</strong> cuando llega mercadería: ahí escribes los kilos y cuánto pagaste.</>,
   },
   {
     objetivo: "atencion",
@@ -37,8 +37,8 @@ export const GUIA_ADMIN: Paso[] = [
   {
     menu: true,
     objetivo: menu("/panel/ventas"),
-    titulo: "Ventas",
-    texto: <>Todas las ventas con filtros por fecha, cliente y estado. <strong>Toca una para corregirla</strong>: kilos, precio, lo pagado o la fecha. Cada una muestra cuánto ganaste.</>,
+    titulo: "Pedidos",
+    texto: <>Todos los pedidos con filtros por fecha, cliente y estado. <strong>Toca uno para corregirlo</strong>: kilos, precio, lo pagado o la fecha. Cada uno muestra cuánto ganaste.</>,
   },
   {
     menu: true,
@@ -129,7 +129,7 @@ export const GUIA_REPARTIDOR: Paso[] = [
   {
     objetivo: "entregar",
     titulo: "Entregar y cobrar",
-    texto: <>Al entregar, toca <strong>Entregar</strong> y elige cómo te pagó: efectivo, transferencia, una parte o fiado. Después puedes mandarle la <strong>nota de venta</strong> por WhatsApp.</>,
+    texto: <>Al entregar, toca <strong>Entregar</strong> y elige cómo te pagó: efectivo, transferencia, una parte o fiado. Si te equivocas, toca <strong>Deshacer</strong> en el aviso de abajo. Después puedes mandarle la <strong>nota de venta</strong> por WhatsApp.</>,
   },
   {
     objetivo: "tab-/pedidos/nuevo",
@@ -142,19 +142,14 @@ export const GUIA_REPARTIDOR: Paso[] = [
     texto: "Quién debe y cuánto. Si alguien te paga una deuda, anótalo aquí.",
   },
   {
-    objetivo: ["tab-/reparto/caja", "tab-/panel"],
-    titulo: "Tu caja del día",
-    texto: "Lo que cobraste en efectivo y por transferencia. Anota la bencina que pagaste y te dice cuánto efectivo entregar al final.",
+    objetivo: ["tab-/reparto/resumen", "tab-/panel"],
+    titulo: "Mi día: tu caja",
+    texto: <>Lo que cobraste, la bencina que pagaste y <strong>cuánto efectivo tienes que entregar</strong>. Al terminar, toca <strong>Entregué la caja</strong>: un administrador lo confirma. También ves cómo te fue y lo puedes mandar por WhatsApp.</>,
   },
   {
     objetivo: "merma",
     titulo: "Si algo se rompe",
     texto: "Huevos rotos o paltas que se pasaron: anótalo aquí para que el stock cuadre.",
-  },
-  {
-    objetivo: "resumen",
-    titulo: "Al terminar el día",
-    texto: "Mira tu resumen: entregas, lo que cobraste y el efectivo que tienes que entregar. Lo puedes mandar por WhatsApp.",
   },
   {
     titulo: "Sin señal no pasa nada",
