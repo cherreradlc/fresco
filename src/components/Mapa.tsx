@@ -72,6 +72,7 @@ export default function Mapa({
     });
     return () => {
       vivo = false;
+      mapa.current?.stop();
       mapa.current?.remove();
       mapa.current = null;
     };
@@ -107,8 +108,9 @@ export default function Mapa({
       });
     }
     const puntos: [number, number][] = [...marcas.map((x) => [x.lat, x.lng] as [number, number]), ...(linea ?? [])];
-    if (puntos.length === 1) m.setView(puntos[0], 16);
-    else if (puntos.length > 1) m.fitBounds(Lf.latLngBounds(puntos), { padding: [28, 28], maxZoom: 16 });
+    // sin animación: si se cambia de pantalla a mitad de un zoom, Leaflet falla al terminarlo
+    if (puntos.length === 1) m.setView(puntos[0], 16, { animate: false });
+    else if (puntos.length > 1) m.fitBounds(Lf.latLngBounds(puntos), { padding: [28, 28], maxZoom: 16, animate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cargado, firma]);
 
