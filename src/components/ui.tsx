@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useSesion } from "@/lib/sesion";
+import { useAcceso } from "@/lib/sesion";
+import type { Rol } from "@/lib/tipos";
 
 /** Íconos de línea, todos del mismo grosor. */
 export function Icono({ nombre, size = 24 }: { nombre: keyof typeof PATHS; size?: number }) {
@@ -63,20 +64,21 @@ const PATHS = {
   telefono: <path d="M6 3h3l1.5 5-2 1.5a11 11 0 0 0 6 6l1.5-2 5 1.5v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z" />,
 } as const;
 
-const TABS = [
-  { href: "/", label: "Inicio", icono: "inicio" as const },
-  { href: "/pedidos", label: "Pedidos", icono: "pedidos" as const },
+/** la app del celular es la del repartidor; un administrador ve "Panel" en vez de "Caja" */
+const tabs = (rol: Rol) => [
+  { href: "/reparto", label: "Ruta", icono: "camion" as const },
   { href: "/pedidos/nuevo", label: "Nuevo", icono: "mas" as const, grande: true },
   { href: "/cobrar", label: "Cobrar", icono: "cobrar" as const },
-  { href: "/mas", label: "Más", icono: "menu" as const },
+  rol === "admin" ? { href: "/panel", label: "Panel", icono: "resumen" as const } : { href: "/reparto/caja", label: "Mi caja", icono: "pedidos" as const },
 ];
 
 /** La pantalla de la app: título arriba, contenido y la barra de abajo. */
 export function Pantalla({ titulo, atras, accion, children }: { titulo: string; atras?: string; accion?: ReactNode; children: ReactNode }) {
   const ruta = usePathname();
-  // la app del dueño pide iniciar sesión (demo); mientras se revisa no se muestra nada
-  const sesion = useSesion();
-  if (!sesion) return <div className="min-h-[100svh]" aria-busy="true" />;
+  // pide iniciar sesión; mientras se revisa no se muestra nada
+  const usuario = useAcceso();
+  if (!usuario) return <div className="min-h-[100svh]" aria-busy="true" />;
+  const TABS = tabs(usuario.rol);
   return (
     <div className="mx-auto flex min-h-[100svh] max-w-md flex-col">
       <header className="sticky top-0 z-20 flex items-center gap-3 bg-crema/90 px-5 pt-[max(env(safe-area-inset-top),16px)] pb-3 backdrop-blur">
@@ -90,14 +92,9 @@ export function Pantalla({ titulo, atras, accion, children }: { titulo: string; 
       </header>
       <main className="flex-1 px-5 pb-32">{children}</main>
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Secciones">
-        <ul className="mx-auto grid max-w-md grid-cols-5">
+        <ul className="mx-auto grid max-w-md grid-cols-4">
           {TABS.map((t) => {
-            // "Más" agrupa clientes, stock y resumen
-            const activa =
-              t.href === "/" ? ruta === "/"
-              : t.href === "/pedidos" ? ruta === "/pedidos"
-              : t.href === "/mas" ? ["/mas", "/clientes", "/stock", "/resumen", "/finanzas"].some((r) => ruta.startsWith(r))
-              : ruta.startsWith(t.href);
+            const activa = t.href === "/reparto" ? ruta === "/reparto" : ruta.startsWith(t.href);
             return (
               <li key={t.href}>
                 <Link

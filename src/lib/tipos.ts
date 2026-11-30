@@ -9,7 +9,10 @@ export type Producto = {
   precioMayor: number;
   /** desde esta cantidad un mayorista paga precio por mayor; antes, precio detalle */
   minMayor: number;
-  /** lo que le cuesta a él cada unidad: para sacar costos y utilidades */
+  /**
+   * Calculados, no se guardan: salen de las compras, las ventas y los ajustes
+   * (ver inventario.ts). El costo es el promedio de lo que queda en bodega.
+   */
   costo: number;
   stock: number;
   /** bajo esta cantidad, la app avisa que queda poco */
@@ -29,9 +32,13 @@ export type Cliente = {
   telefono: string;
   direccion: string;
   nota?: string;
+  /** días de crédito que se le dan (0 = paga al recibir) */
+  plazo?: number;
 };
 
 export type Linea = { productoId: string; cantidad: number; precio: number };
+
+export type MetodoPago = "efectivo" | "transferencia";
 
 export type Pedido = {
   id: string;
@@ -41,38 +48,84 @@ export type Pedido = {
   lineas: Linea[];
   /** lo que ya pagó: igual al total si pagó todo, 0 si quedó fiado */
   pagado: number;
+  metodo?: MetodoPago;
   entregado: boolean;
+  /** quién lo reparte */
+  repartidorId?: string;
+  /** quién cobró y cuánto, para cuadrar la caja de cada repartidor */
+  cobros?: Cobro[];
+  nota?: string;
   creado: string;
+  creadoPor?: string;
 };
 
-/** Una factura electrónica, emitida (venta) o recibida (compra). */
-export type Factura = {
+export type Cobro = { fecha: string; monto: number; metodo: MetodoPago; usuarioId: string };
+
+/**
+ * Una compra de mercadería = un lote. Cada lote guarda a cuánto se pagó, así
+ * la ganancia de cada venta sale con el precio real de lo que se vendió
+ * (primero sale lo que entró primero).
+ */
+export type Compra = {
   id: string;
-  tipo: "venta" | "compra";
-  folio: number;
-  rut: string;
-  razonSocial: string;
   fecha: string;
-  vencimiento: string;
-  neto: number;
-  iva: number;
-  total: number;
-  pagado: number;
-  /** compras: mercadería para vender o gasto del negocio */
-  categoria?: "mercaderia" | "gasto";
-  /** cómo llegó: sincronizada desde el SII o anotada a mano */
-  origen: "sii" | "manual";
+  proveedor: string;
+  productoId: string;
+  cantidad: number;
+  /** lo que se pagó por kilo, bandeja o unidad */
+  costoUnitario: number;
+  pagada: boolean;
+  nota?: string;
+  creadoPor?: string;
 };
+
+/** Mermas (paltas que se pasaron, huevos rotos) o diferencias al contar. */
+export type Ajuste = {
+  id: string;
+  fecha: string;
+  productoId: string;
+  /** negativo: salió; positivo: apareció de más al contar */
+  cantidad: number;
+  motivo: string;
+  creadoPor?: string;
+};
+
+export const CATEGORIAS_GASTO = ["Bencina", "Bandejas y bolsas", "Sueldos", "Arriendo", "Teléfono", "Otro"] as const;
+
+export type Gasto = {
+  id: string;
+  fecha: string;
+  categoria: (typeof CATEGORIAS_GASTO)[number];
+  monto: number;
+  nota?: string;
+  creadoPor?: string;
+};
+
+export type Rol = "admin" | "repartidor";
+
+export type Usuario = {
+  id: string;
+  nombre: string;
+  correo: string;
+  rol: Rol;
+  activo: boolean;
+};
+
+/** Quién hizo qué y cuándo: los dos administradores ven todo lo que cambió. */
+export type Registro = { id: string; fecha: string; usuarioId: string; texto: string };
 
 export type Datos = {
   productos: Producto[];
   clientes: Cliente[];
   pedidos: Pedido[];
-  facturas: Factura[];
+  compras: Compra[];
+  ajustes: Ajuste[];
+  gastos: Gasto[];
+  usuarios: Usuario[];
+  historial: Registro[];
   /** ventas totales de meses anteriores, para la proyección */
   historico: { mes: string; ventas: number }[];
-  caja: number;
-  ultimaSync?: string;
+  ultimoRespaldo?: string;
 };
 
 export const totalPedido = (p: Pedido) => p.lineas.reduce((s, l) => s + l.cantidad * l.precio, 0);
@@ -80,10 +133,10 @@ export const deudaPedido = (p: Pedido) => Math.max(0, totalPedido(p) - p.pagado)
 
 /** "1 bandeja", "3 bandejas", "2 unidades"; el kilo no cambia */
 export const cantidad = (n: number, unidad: string) =>
-  `${n} ${n === 1 || unidad === "kg" ? unidad : unidad === "unidad" ? "unidades" : unidad + "s"}`;
+  `${n.toLocaleString("es-CL")} ${n === 1 || unidad === "kg" ? unidad : unidad === "unidad" ? "unidades" : unidad + "s"}`;
 
 /** El precio que corresponde: por mayor solo si es mayorista y llega al mínimo. */
 export const precioPara = (p: Producto, tipo: TipoCliente | undefined, cant: number) =>
   tipo === "mayorista" && cant >= p.minMayor ? p.precioMayor : p.precioDetalle;
 
-export const pesos = (n: number) => "$" + Math.round(n).toLocaleString("es-CL");
+export const pesos = (n: number) => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("es-CL");

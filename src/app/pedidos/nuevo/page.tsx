@@ -13,7 +13,7 @@ import { cantidad, pesos, precioPara, type Cliente } from "@/lib/tipos";
  * llega a la cantidad mínima de ese producto.
  */
 export default function NuevoPedido() {
-  const { datos, listo, guardarPedido } = useDatos();
+  const { datos, listo, usuario, guardarPedido } = useDatos();
   const router = useRouter();
   const [busca, setBusca] = useState("");
   const [cliente, setCliente] = useState<Cliente | null>(null);
@@ -53,7 +53,10 @@ export default function NuevoPedido() {
       fecha: fecha.toISOString(),
       lineas: Object.entries(cant).filter(([, n]) => n > 0).map(([productoId, cantidad]) => ({ productoId, cantidad, precio: precio(productoId) })),
       pagado,
+      metodo: pagado > 0 ? "efectivo" : undefined,
       entregado: false,
+      // lo reparte quien lo anota si es repartidor; si no, el primer repartidor activo
+      repartidorId: usuario?.rol === "repartidor" ? usuario.id : datos.usuarios.find((u) => u.rol === "repartidor" && u.activo)?.id,
     });
     setHecho(true);
     setTimeout(() => router.push("/"), 1200);

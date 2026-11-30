@@ -69,7 +69,9 @@ export default function Cobrar() {
                     onSubmit={(e) => {
                       e.preventDefault();
                       const n = Number(monto.replace(/\D/g, ""));
-                      if (n > 0) pagarCliente(cliente.id, n);
+                      // el botón que se tocó dice cómo pagó
+                      const metodo = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "efectivo" ? "efectivo" : "transferencia";
+                      if (n > 0) pagarCliente(cliente.id, n, metodo);
                       setAbriendo(null);
                     }}
                   >
@@ -80,7 +82,8 @@ export default function Cobrar() {
                       aria-label="Monto pagado"
                       className="cifra min-w-0 flex-1 rounded-[14px] border border-linea px-4 text-[16px] outline-none focus:border-palta"
                     />
-                    <button type="submit" className="toque h-12 rounded-[14px] bg-palta px-5 text-[15px] font-semibold text-crema">Guardar</button>
+                    <button type="submit" value="efectivo" className="toque h-12 rounded-[14px] bg-palta px-3.5 text-[14px] font-semibold text-crema">Efectivo</button>
+                    <button type="submit" value="transferencia" className="toque h-12 rounded-[14px] bg-tinta px-3.5 text-[14px] font-semibold text-crema">Transf.</button>
                   </form>
                 )}
               </Tarjeta>

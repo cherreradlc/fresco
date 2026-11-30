@@ -3,15 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Logo from "@/components/Logo";
-import { iniciarSesion } from "@/lib/sesion";
+import { useDatos } from "@/lib/datos";
+import { nombreRol } from "@/lib/permisos";
+import { inicioDe } from "@/lib/sesion";
 
 /**
- * Welcome and sign-in. For now it's a demo: any email and password work, and
- * nothing is sent anywhere. The real accounts will live in Supabase.
+ * Welcome and sign-in. Still a demo: the email picks one of the accounts in
+ * Usuarios (two admins and a delivery driver) and any password works. Nothing
+ * is sent anywhere until the online database is in place.
  */
 export default function Ingresar() {
   const router = useRouter();
-  const [correo, setCorreo] = useState("demo@fresco.cl");
+  const { datos, entrar: abrirSesion } = useDatos();
+  const cuentas = datos.usuarios.filter((u) => u.activo);
+  const [correo, setCorreo] = useState(cuentas[0]?.correo ?? "");
   const [clave, setClave] = useState("palta123");
   const [ver, setVer] = useState(false);
   const [error, setError] = useState("");
@@ -21,10 +26,12 @@ export default function Ingresar() {
     e.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo.trim())) return setError("Revisa tu correo, parece que le falta algo.");
     if (clave.length < 4) return setError("La contraseña es muy corta.");
+    const u = cuentas.find((x) => x.correo.toLowerCase() === correo.trim().toLowerCase());
+    if (!u) return setError("No hay una cuenta con ese correo. Pídele a un administrador que te agregue.");
     setError("");
     setEntrando(true);
-    iniciarSesion(correo.trim());
-    window.setTimeout(() => router.replace("/"), 500);
+    abrirSesion(u.id);
+    window.setTimeout(() => router.replace(inicioDe(u.rol)), 400);
   };
 
   const campo = "w-full rounded-[16px] border border-linea bg-white px-4 py-3.5 text-[16px] outline-none focus:border-palta focus:ring-2 focus:ring-palta/20";
@@ -64,9 +71,18 @@ export default function Ingresar() {
         </button>
       </form>
 
-      <p className="mt-auto pt-10 text-center text-[13px] text-tinta-suave">
-        Demo: entra con el correo y la clave de ejemplo, o con cualquier otro.
-      </p>
+      {/* demo: probar cada tipo de cuenta con un toque */}
+      <div className="mt-auto pt-10">
+        <p className="text-center text-[13px] text-tinta-suave">Demo: elige una cuenta (cualquier clave sirve)</p>
+        <div className="mt-2.5 flex flex-wrap justify-center gap-2">
+          {cuentas.map((u) => (
+            <button key={u.id} type="button" onClick={() => { setCorreo(u.correo); setError(""); }}
+              className={`toque rounded-full border px-3.5 py-2 text-[13.5px] ${correo === u.correo ? "border-palta bg-brote font-semibold text-palta" : "border-linea bg-white"}`}>
+              {u.nombre.split(" ")[0]} · {nombreRol(u.rol)}
+            </button>
+          ))}
+        </div>
+      </div>
     </main>
   );
 }
