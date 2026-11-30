@@ -27,8 +27,8 @@ import { diaClave, numeroVenta, precioPara, totalPedido } from "./tipos";
  * guarda una copia completa en el dispositivo (las últimas 7).
  */
 
-const CLAVE = "fresco:datos:v8";
-const CLAVE_COPIAS = "fresco:copias:v8";
+const CLAVE = "fresco:datos:v9";
+const CLAVE_COPIAS = "fresco:copias:v9";
 const CLAVE_SESION = "fresco-sesion";
 
 /** las colecciones de la base, en el mismo orden que los campos de Datos */

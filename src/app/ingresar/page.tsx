@@ -98,7 +98,9 @@ export default function Ingresar() {
     } catch {}
 
     if (!hayNube) {
-      const u = datos.usuarios.find((x) => x.activo && (x.correo === correo || (x.usuario && x.usuario === limpiarUsuario(nombreUsuario))));
+      // el repartidor se reconoce por su usuario, o por su primer nombre (datos guardados antes de que existiera el usuario)
+      const escrito = limpiarUsuario(nombreUsuario);
+      const u = datos.usuarios.find((x) => x.activo && (x.correo === correo || (!!escrito && x.rol === "repartidor" && (x.usuario === escrito || limpiarUsuario(x.nombre.split(" ")[0]) === escrito || x.correo.split("@")[0] === escrito))));
       if (!u) return setError("No hay una cuenta con ese usuario.");
       // sin "Un momento…": esta pantalla puede volver a mostrarse al cerrar sesión y quedaría pegada
       abrirSesion(u.id);
