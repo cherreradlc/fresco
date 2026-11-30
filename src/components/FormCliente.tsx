@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { useDatos } from "@/lib/datos";
+import { ubicar } from "@/lib/geo";
 import { cantidad, type Cliente, type TipoCliente } from "@/lib/tipos";
 
 const CAMPO = "w-full rounded-[14px] border border-linea bg-white px-4 py-3.5 text-[16px] outline-none focus:border-palta";
 
 /** Agregar (o corregir) un cliente: nombre, WhatsApp, dirección y tipo. */
 export default function FormCliente({ inicial, onListo }: { inicial?: Cliente; onListo: (c: Cliente) => void }) {
-  const { datos, guardarCliente } = useDatos();
+  const { datos, guardarCliente, ubicarCliente } = useDatos();
   const [nombre, setNombre] = useState(inicial?.nombre ?? "");
   const [telefono, setTelefono] = useState(inicial ? inicial.telefono.replace(/^56/, "") : "");
   const [direccion, setDireccion] = useState(inicial?.direccion ?? "");
@@ -29,6 +30,7 @@ export default function FormCliente({ inicial, onListo }: { inicial?: Cliente; o
       tipo,
       nota: nota.trim() || undefined,
     });
+    if (c.direccion) ubicar(c.direccion).then((p) => p && ubicarCliente(c.id, p.lat, p.lng)).catch(() => {});
     onListo(c);
   }
 

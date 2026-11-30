@@ -27,13 +27,13 @@ export function datosDeEjemplo(): Datos {
   ];
 
   const clientes = [
-    { id: "c1", nombre: "Almacén Don Tito", tipo: "mayorista" as const, telefono: "56911111111", direccion: "Av. Francisco de Aguirre 1240, La Serena", plazo: 15 },
-    { id: "c2", nombre: "Restaurant La Pica", tipo: "mayorista" as const, telefono: "56922222222", direccion: "Balmaceda 455, La Serena", plazo: 30 },
-    { id: "c3", nombre: "Minimarket Sol", tipo: "mayorista" as const, telefono: "56933333333", direccion: "Los Carrera 880, Coquimbo", plazo: 15 },
-    { id: "c4", nombre: "Carmen Rojas", tipo: "detalle" as const, telefono: "56944444444", direccion: "Pasaje Los Aromos 12, La Serena" },
-    { id: "c5", nombre: "Pedro Muñoz", tipo: "detalle" as const, telefono: "56955555555", direccion: "Calle Larga 230, Coquimbo" },
-    { id: "c6", nombre: "Café Mirador", tipo: "mayorista" as const, telefono: "56966666666", direccion: "Av. del Mar 3100, La Serena", nota: "Entregar antes de las 9", plazo: 7, precios: { huevo: 5200 } as Record<string, number> },
-    { id: "c7", nombre: "Lucía Fernández", tipo: "detalle" as const, telefono: "56977777777", direccion: "Los Pinos 45, La Serena" },
+    { id: "c1", nombre: "Almacén Don Tito", tipo: "mayorista" as const, telefono: "56911111111", direccion: "Av. Francisco de Aguirre 1240, La Serena", plazo: 15, lat: -29.9058, lng: -71.2441 },
+    { id: "c2", nombre: "Restaurant La Pica", tipo: "mayorista" as const, telefono: "56922222222", direccion: "Balmaceda 455, La Serena", plazo: 30, lat: -29.9037, lng: -71.2522 },
+    { id: "c3", nombre: "Minimarket Sol", tipo: "mayorista" as const, telefono: "56933333333", direccion: "Los Carrera 880, Coquimbo", plazo: 15, lat: -29.9583, lng: -71.3383 },
+    { id: "c4", nombre: "Carmen Rojas", tipo: "detalle" as const, telefono: "56944444444", direccion: "Pasaje Los Aromos 12, La Serena", lat: -29.9201, lng: -71.2412 },
+    { id: "c5", nombre: "Pedro Muñoz", tipo: "detalle" as const, telefono: "56955555555", direccion: "Calle Larga 230, Coquimbo", lat: -29.9655, lng: -71.3302 },
+    { id: "c6", nombre: "Café Mirador", tipo: "mayorista" as const, telefono: "56966666666", direccion: "Av. del Mar 3100, La Serena", nota: "Entregar antes de las 9", plazo: 7, lat: -29.9302, lng: -71.2747, precios: { huevo: 5200 } as Record<string, number> },
+    { id: "c7", nombre: "Lucía Fernández", tipo: "detalle" as const, telefono: "56977777777", direccion: "Los Pinos 45, La Serena", lat: -29.8952, lng: -71.2389 },
   ];
   const cli = (cid: string) => clientes.find((c) => c.id === cid)!;
 
@@ -117,6 +117,7 @@ export function datosDeEjemplo(): Datos {
       { id: "r1", fecha: dia(-3, 18), usuarioId: "u3", texto: "Ajustó el stock de Palta Hass: -3 (Se pasaron de maduras)" },
     ],
     historico: historicoDeEjemplo(),
+    bodega: { direccion: "Av. Balmaceda 2885, La Serena", lat: -29.9268, lng: -71.2585 },
   };
 }
 

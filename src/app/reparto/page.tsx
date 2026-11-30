@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import Guia from "@/components/Guia";
 import { GUIA_REPARTIDOR } from "@/lib/guias";
+import MapaRuta, { leerRuta, type RutaGuardada } from "./MapaRuta";
 import { Cargando, Etiqueta, Icono, Pantalla, Tarjeta, Titulo } from "@/components/ui";
 import { comprobante, mismoDia, whatsapp } from "@/lib/calculos";
 import { useDatos } from "@/lib/datos";
@@ -19,12 +20,20 @@ export default function Ruta() {
   const [abierto, setAbierto] = useState<string | null>(null);
   const [parte, setParte] = useState("");
   const [merma, setMerma] = useState(false);
+  // el orden de entrega calculado en el mapa (queda guardado para el día)
+  const [ruta, setRuta] = useState<RutaGuardada | null>(() => (usuario ? leerRuta(usuario.id) : null));
+  const [resaltado, setResaltado] = useState<string | null>(null);
 
   if (!listo || !usuario) return <Pantalla titulo="Mi ruta"><Cargando /></Pantalla>;
 
   const mios = (p: Pedido) => !p.repartidorId || p.repartidorId === usuario.id || usuario.rol === "admin";
   const hoy = datos.pedidos.filter((p) => mismoDia(p.fecha) && mios(p));
-  const pendientes = hoy.filter((p) => !p.entregado);
+  // en el orden de la ruta, si ya se calculó; lo que no está en ella va al final
+  const posicion = (id: string) => {
+    const k = ruta?.ids.indexOf(id) ?? -1;
+    return k < 0 ? 999 : k;
+  };
+  const pendientes = hoy.filter((p) => !p.entregado).sort((a, b) => posicion(a.id) - posicion(b.id));
   const listos = hoy.filter((p) => p.entregado);
   const manana = new Date();
   manana.setDate(manana.getDate() + 1);
@@ -53,6 +62,15 @@ export default function Ruta() {
 
   const nombre = usuario.nombre.split(" ")[0];
 
+  // tocar un punto del mapa lleva a esa entrega en la lista
+  function irA(id: string) {
+    const el = document.getElementById(`pedido-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    setResaltado(id);
+    setTimeout(() => setResaltado(null), 1800);
+  }
+
   return (
     <Pantalla titulo={`Hola, ${nombre}`}>
       <p className="-mt-1 text-[15px] text-tinta-suave">
@@ -68,6 +86,8 @@ export default function Ruta() {
           </p>
         </Tarjeta>
       )}
+
+      {hoy.length > 0 && <MapaRuta pendientes={pendientes} entregados={listos} ruta={ruta} onRuta={setRuta} onToque={irA} />}
 
       {/* al final del día (o con la ruta terminada) el resumen queda a mano */}
       {(pendientes.length === 0 && hoy.length > 0) || new Date().getHours() >= 17 ? (
@@ -91,8 +111,8 @@ export default function Ruta() {
           const debe = deudaPedido(p);
           const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.direccion)}`;
           return (
-            <li key={p.id} className="entrar" data-guia={i === 0 ? "pedido" : undefined}>
-              <Tarjeta>
+            <li key={p.id} id={`pedido-${p.id}`} className="entrar scroll-mt-24" data-guia={i === 0 ? "pedido" : undefined}>
+              <Tarjeta className={resaltado === p.id ? "ring-3 ring-yema" : ""}>
                 <div className="flex items-start gap-3">
                   <span className="cifra flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-tinta text-[14px] font-semibold text-crema">{i + 1}</span>
                   <div className="min-w-0 flex-1">

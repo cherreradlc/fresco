@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { datosDeEjemplo } from "./ejemplo";
 import { calcularInventario, type Inventario } from "./inventario";
 import { hayNube, nube } from "./nube";
-import type { Ajuste, Cliente, Compra, Datos, Gasto, MetodoPago, Pedido, PedidoFijo, Producto, Usuario } from "./tipos";
+import type { Ajuste, Bodega, Cliente, Compra, Datos, Gasto, MetodoPago, Pedido, PedidoFijo, Producto, Usuario } from "./tipos";
 import { diaClave, numeroVenta, precioPara, totalPedido } from "./tipos";
 
 /**
@@ -27,8 +27,8 @@ import { diaClave, numeroVenta, precioPara, totalPedido } from "./tipos";
  * guarda una copia completa en el dispositivo (las últimas 7).
  */
 
-const CLAVE = "fresco:datos:v6";
-const CLAVE_COPIAS = "fresco:copias:v6";
+const CLAVE = "fresco:datos:v7";
+const CLAVE_COPIAS = "fresco:copias:v7";
 const CLAVE_SESION = "fresco-sesion";
 
 /** las colecciones de la base, en el mismo orden que los campos de Datos */
@@ -75,6 +75,9 @@ type Acciones = {
   borrarGasto: (id: string) => void;
   guardarUsuario: (u: Nuevo<Usuario>) => void;
   guardarFijo: (f: Nuevo<PedidoFijo>) => void;
+  /** guarda dónde queda un cliente (el repartidor también puede, solo esto) */
+  ubicarCliente: (id: string, lat: number, lng: number) => void;
+  guardarBodega: (b: Bodega) => void;
   borrarFijo: (id: string) => void;
 
   copias: () => Copia[];
@@ -221,7 +224,7 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     );
     const cfg = onSnapshot(doc(db, "config", "general"), (s) => {
       const c = s.data() ?? {};
-      poner({ ...baseRef.current, ultimoRespaldo: c.ultimoRespaldo, ultimoRespaldoAuto: c.ultimoRespaldoAuto, historico: c.historico ?? [] });
+      poner({ ...baseRef.current, ultimoRespaldo: c.ultimoRespaldo, ultimoRespaldoAuto: c.ultimoRespaldoAuto, historico: c.historico ?? [], bodega: c.bodega });
     }, () => {});
     return () => {
       subs.forEach((u) => u());
@@ -266,8 +269,8 @@ export function DatosProvider({ children }: { children: ReactNode }) {
       // el historial solo crece: nunca se borra desde la app
       if (col !== "historial") for (const id of previos.keys()) if (!siguen.has(id)) ops.push((b) => b.delete(doc(db, col, id)));
     }
-    if (antes.ultimoRespaldo !== despues.ultimoRespaldo || antes.historico !== despues.historico) {
-      ops.push((b) => b.set(doc(db, "config", "general"), { ultimoRespaldo: despues.ultimoRespaldo ?? null, historico: despues.historico }, { merge: true }));
+    if (antes.ultimoRespaldo !== despues.ultimoRespaldo || antes.historico !== despues.historico || antes.bodega !== despues.bodega) {
+      ops.push((b) => b.set(doc(db, "config", "general"), { ultimoRespaldo: despues.ultimoRespaldo ?? null, historico: despues.historico, bodega: despues.bodega ?? null }, { merge: true }));
     }
     // una tanda tiene como máximo 500 escrituras
     for (let i = 0; i < ops.length; i += 450) {
@@ -514,6 +517,16 @@ export function DatosProvider({ children }: { children: ReactNode }) {
     [cambiar],
   );
 
+  const ubicarCliente = useCallback(
+    (id: string, lat: number, lng: number) =>
+      cambiar((d) => ({ ...d, clientes: d.clientes.map((c) => (c.id === id ? { ...c, lat, lng } : c)) }), null),
+    [cambiar],
+  );
+  const guardarBodega = useCallback(
+    (b: Bodega) => cambiar((d) => ({ ...d, bodega: b }), `Cambió el punto de partida de la ruta: ${b.direccion}`),
+    [cambiar],
+  );
+
   /* ---------------- pedidos fijos: se crean solos para hoy y mañana ---------------- */
 
   useEffect(() => {
@@ -573,12 +586,12 @@ export function DatosProvider({ children }: { children: ReactNode }) {
       datos, inv, listo, usuario, cuenta, enNube: hayNube, sync, entrar, salir,
       guardarPedido, editarPedido, borrarPedido, marcarEntregado, registrarPago, pagarCliente,
       guardarCliente, borrarCliente, guardarProducto, actualizarProducto, borrarProducto,
-      guardarCompra, borrarCompra, guardarAjuste, borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, guardarFijo, borrarFijo,
+      guardarCompra, borrarCompra, guardarAjuste, borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, guardarFijo, borrarFijo, ubicarCliente, guardarBodega,
       copias, restaurar, marcarRespaldo, reiniciar,
     }),
     [datos, inv, listo, usuario, cuenta, sync, entrar, salir, guardarPedido, editarPedido, borrarPedido, marcarEntregado, registrarPago, pagarCliente,
       guardarCliente, borrarCliente, guardarProducto, actualizarProducto, borrarProducto, guardarCompra, borrarCompra, guardarAjuste,
-      borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, guardarFijo, borrarFijo, copias, restaurar, marcarRespaldo, reiniciar],
+      borrarAjuste, guardarGasto, borrarGasto, guardarUsuario, guardarFijo, borrarFijo, ubicarCliente, guardarBodega, copias, restaurar, marcarRespaldo, reiniciar],
   );
   // las pantallas recién se dibujan con los datos y la hora real:
   // antes de eso (y al armar la página en el servidor) se ve la bienvenida

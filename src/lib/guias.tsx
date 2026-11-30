@@ -112,6 +112,11 @@ export const GUIA_REPARTIDOR: Paso[] = [
     texto: "La suma de todo lo que tienes que entregar hoy, para cargar de una vez.",
   },
   {
+    objetivo: "mapa",
+    titulo: "El mapa de tu ruta",
+    texto: <>Toca <strong>Ordenar mi ruta</strong> y la app calcula en qué orden conviene entregar, saliendo de la bodega o de donde estás. La lista de abajo queda en ese orden, el número amarillo es tu próxima entrega y lo entregado se pone gris. Toca un punto para ir a esa entrega.</>,
+  },
+  {
     objetivo: "pedido",
     titulo: "Cada entrega",
     texto: <>Nombre, lo que lleva y cuánto cobrar. <strong>Toca la dirección</strong> para abrirla en el mapa. Si hay un aviso en amarillo, léelo antes de llegar.</>,

@@ -36,7 +36,13 @@ export type Cliente = {
   plazo?: number;
   /** precio acordado con este cliente, por producto: manda sobre la lista */
   precios?: Record<string, number>;
+  /** dónde queda, para el mapa de la ruta (se busca sola con la dirección y se puede mover a mano) */
+  lat?: number;
+  lng?: number;
 };
+
+/** De dónde sale el repartidor cada mañana. */
+export type Bodega = { direccion: string; lat: number; lng: number };
 
 export type Linea = { productoId: string; cantidad: number; precio: number };
 
@@ -149,6 +155,7 @@ export type Datos = {
   ultimoRespaldo?: string;
   /** en línea: el último respaldo que llegó solo por correo */
   ultimoRespaldoAuto?: string;
+  bodega?: Bodega;
 };
 
 export const totalPedido = (p: Pedido) => p.lineas.reduce((s, l) => s + l.cantidad * l.precio, 0);

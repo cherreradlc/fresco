@@ -48,7 +48,9 @@ service cloud.firestore {
     match /clientes/{id} {
       allow read: if activo();
       allow create: if activo();
-      allow update, delete: if admin();
+      // el repartidor solo puede dejar guardado dónde queda (para el mapa de la ruta)
+      allow update: if admin() || (activo() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lat', 'lng']));
+      allow delete: if admin();
     }
 
     match /pedidos/{id} {

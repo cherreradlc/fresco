@@ -52,6 +52,7 @@ const MENU: { grupo: string; items: Item[] }[] = [
   {
     grupo: "Administración",
     items: [
+      { href: "/panel/negocio", label: "Punto de partida", icono: "camion" },
       { href: "/panel/usuarios", label: "Usuarios y permisos", icono: "clientes" },
       { href: "/panel/historial", label: "Historial de cambios", icono: "pedidos" },
       { href: "/panel/respaldo", label: "Respaldo", icono: "check" },

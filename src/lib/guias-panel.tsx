@@ -40,7 +40,7 @@ export const GUIAS_PANEL = {
     { titulo: "Clientes", texto: "La cartera completa: cuánto compró cada uno este mes, cuánto debe y cuándo compró por última vez." },
     { objetivo: "acciones", titulo: "Agregar y exportar", texto: "Agrega un cliente nuevo o descarga la lista a Excel." },
     { objetivo: "filtros", titulo: "Buscar", texto: "Por nombre o dirección, y solo mayoristas o solo detalle." },
-    { objetivo: "tabla", titulo: "La ficha", texto: <>Toca un cliente para editarlo: teléfono, dirección, días de crédito, una nota para el repartidor y su <strong>precio especial</strong> por producto. Abajo está su historial de compras.</> },
+    { objetivo: "tabla", titulo: "La ficha", texto: <>Toca un cliente para editarlo: teléfono, dirección, días de crédito, una nota para el repartidor, <strong>dónde queda en el mapa</strong> (para la ruta) y su <strong>precio especial</strong> por producto. Abajo está su historial de compras.</> },
     cierre("clientes"),
   ],
   cobranza: [
@@ -76,6 +76,11 @@ export const GUIAS_PANEL = {
     { objetivo: "resultados", titulo: "Estado de resultados", texto: "El detalle línea por línea, como lo pide un contador. Se descarga a Excel con el botón de arriba." },
     { objetivo: "proyeccion", titulo: "Hacia adelante", texto: "Las ventas de los últimos meses y cuánto se proyecta vender los próximos tres si sigue la tendencia." },
     cierre("los reportes"),
+  ],
+  negocio: [
+    { titulo: "Punto de partida", texto: "Desde aquí sale el repartidor cada mañana. El mapa de su ruta ordena las entregas partiendo de este lugar." },
+    { objetivo: "bodega", titulo: "Escribe la dirección y ubícala", texto: <>Toca <strong>Buscar en el mapa</strong>. Si el punto no quedó justo, arrástralo al lugar correcto y guarda. Lo mismo se puede hacer en la ficha de cada cliente.</> },
+    cierre("el punto de partida"),
   ],
   usuarios: [
     { titulo: "Usuarios y permisos", texto: "Quién puede entrar a Fresco y qué puede hacer cada uno." },

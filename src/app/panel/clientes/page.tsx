@@ -4,6 +4,8 @@ import GuiaPagina from "@/components/GuiaPagina";
 import { useState } from "react";
 import { Boton, Campo, Encabezado, FILA, Filtros, INPUT, Modal, PieForm, Pill, TD, TDN, TH, THN, Tabla, fechaTabla, numero } from "@/components/panel";
 import { Icono } from "@/components/ui";
+import UbicarEnMapa from "@/components/UbicarEnMapa";
+import { ubicar } from "@/lib/geo";
 import { inicioDelMes, whatsapp } from "@/lib/calculos";
 import { useDatos } from "@/lib/datos";
 import { csv, descargar } from "@/lib/finanzas";
@@ -73,7 +75,7 @@ export default function Clientes() {
 }
 
 function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => void }) {
-  const { datos, guardarCliente, borrarCliente } = useDatos();
+  const { datos, guardarCliente, borrarCliente, ubicarCliente } = useDatos();
   const [f, setF] = useState({
     nombre: cliente?.nombre ?? "",
     tipo: cliente?.tipo ?? ("detalle" as TipoCliente),
@@ -83,6 +85,7 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
     nota: cliente?.nota ?? "",
   });
   // precio acordado por producto: vacío = el de la lista
+  const [punto, setPunto] = useState(cliente?.lat != null && cliente?.lng != null ? { lat: cliente.lat, lng: cliente.lng } : null);
   const [precios, setPrecios] = useState<Record<string, string>>(Object.fromEntries(Object.entries(cliente?.precios ?? {}).map(([k, v]) => [k, String(v)])));
   const [error, setError] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -94,10 +97,14 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
     if (!f.nombre.trim()) return setError("Escribe el nombre.");
     if (dig.length !== 9) return setError("El teléfono debe tener 9 dígitos, por ejemplo 9 1234 5678.");
     const especiales = Object.fromEntries(Object.entries(precios).filter(([, v]) => numero(v) > 0).map(([k, v]) => [k, numero(v)]));
-    guardarCliente({
+    const guardado = guardarCliente({
       id: cliente?.id, nombre: f.nombre.trim(), tipo: f.tipo, telefono: "56" + dig, direccion: f.direccion.trim(), plazo: numero(f.plazo), nota: f.nota.trim() || undefined,
       precios: Object.keys(especiales).length ? especiales : undefined,
+      lat: punto?.lat,
+      lng: punto?.lng,
     });
+    // si nadie lo ubicó, se busca solo con la dirección (sin esperar)
+    if (!punto && f.direccion.trim()) ubicar(f.direccion.trim()).then((p) => p && ubicarCliente(guardado.id, p.lat, p.lng)).catch(() => {});
     onListo();
   }
 
@@ -112,6 +119,10 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
         <Campo etiqueta="Dirección" className="sm:col-span-2"><input value={f.direccion} onChange={set("direccion")} className={INPUT} /></Campo>
         <Campo etiqueta="Días de crédito" ayuda="0 = paga al recibir"><input inputMode="numeric" value={f.plazo} onChange={set("plazo")} className={INPUT + " cifra"} /></Campo>
         <Campo etiqueta="Nota para el repartidor" className="sm:col-span-2"><input value={f.nota} onChange={set("nota")} placeholder="Ej: entregar antes de las 9" className={INPUT} /></Campo>
+        <div className="sm:col-span-3">
+          <p className="mb-1 text-[12.5px] font-medium text-tinta-suave">Ubicación para el mapa de la ruta</p>
+          <UbicarEnMapa direccion={f.direccion} punto={punto} onCambio={setPunto} />
+        </div>
         <fieldset className="rounded-lg border border-[#e1e4dc] px-3 pt-1 pb-3 sm:col-span-3">
           <legend className="px-1 text-[12.5px] font-medium text-tinta-suave">Precio especial para este cliente (vacío = precio de lista)</legend>
           <div className="grid gap-3 sm:grid-cols-3">
