@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { abrirGuia } from "@/components/Guia";
 import Logo from "@/components/Logo";
 import { EstadoSync, Icono } from "@/components/ui";
@@ -59,6 +59,13 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   const ruta = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
+
+  // la guía abre el menú en el celular para mostrar cada sección
+  useEffect(() => {
+    const pedir = (e: Event) => setMenu(window.innerWidth < 1024 && (e as CustomEvent<boolean>).detail);
+    window.addEventListener("fresco:menu", pedir);
+    return () => window.removeEventListener("fresco:menu", pedir);
+  }, []);
 
   if (!usuario) return <div className="min-h-[100svh]" aria-busy="true" />;
 
@@ -130,6 +137,11 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
               </ul>
             </div>
           ))}
+          {/* en el celular la barra de arriba no tiene espacio: el link va aquí */}
+          <Link href="/reparto" data-guia="vista-repartidor-menu" onClick={() => setMenu(false)} className="mx-2 mt-2 flex items-center gap-2.5 rounded-md border-t border-[#e9ebe5] px-2.5 pt-3 pb-2 text-[13.5px] text-palta sm:hidden">
+            <Icono nombre="camion" size={18} />
+            Vista repartidor
+          </Link>
         </nav>
 
         <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8">

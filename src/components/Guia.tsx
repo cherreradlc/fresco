@@ -11,7 +11,16 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
  * en el celular) prueba el siguiente objetivo de la lista, y si ninguno se ve
  * muestra la explicación al centro.
  */
-export type Paso = { objetivo?: string | string[]; titulo: string; texto: ReactNode };
+export type Paso = {
+  objetivo?: string | string[];
+  titulo: string;
+  texto: ReactNode;
+  /** lo que se muestra está en el menú lateral: en el celular se abre solo */
+  menu?: boolean;
+};
+
+/** pide abrir o cerrar el menú lateral del panel (solo tiene efecto en pantallas chicas) */
+const pedirMenu = (abierto: boolean) => window.dispatchEvent(new CustomEvent("fresco:menu", { detail: abierto }));
 
 const EVENTO = "fresco:guia";
 const visto = (id: string) => `fresco:guia:${id}`;
@@ -30,6 +39,7 @@ export default function Guia({ id, pasos, auto }: { id: string; pasos: Paso[]; a
 
   const cerrar = useCallback(() => {
     setI(null);
+    pedirMenu(false);
     try {
       localStorage.setItem(visto(id), new Date().toISOString());
     } catch {}
@@ -72,8 +82,11 @@ export default function Guia({ id, pasos, auto }: { id: string; pasos: Paso[]; a
 
   useLayoutEffect(() => {
     if (i === null) return;
+    // en el celular el menú se abre para mostrar la sección, y se cierra en los demás pasos
+    pedirMenu(!!pasos[i].menu);
     const el = buscar();
     const cuadro = requestAnimationFrame(medir);
+    const otraVez = setTimeout(medir, 200); // cuando el menú termina de abrirse
     if (el) {
       const r = el.getBoundingClientRect();
       if (r.top < 70 || r.bottom > window.innerHeight - 220) {
@@ -87,11 +100,12 @@ export default function Guia({ id, pasos, auto }: { id: string; pasos: Paso[]; a
     window.addEventListener("scroll", medir, true);
     return () => {
       cancelAnimationFrame(cuadro);
+      clearTimeout(otraVez);
       clearTimeout(t);
       window.removeEventListener("resize", medir);
       window.removeEventListener("scroll", medir, true);
     };
-  }, [i, buscar, medir]);
+  }, [i, pasos, buscar, medir]);
 
   // teclado: Esc cierra, flechas avanzan y retroceden
   useEffect(() => {
@@ -145,7 +159,7 @@ export default function Guia({ id, pasos, auto }: { id: string; pasos: Paso[]; a
         <p className="text-[12px] font-semibold tracking-[0.06em] text-palta uppercase">Paso {i + 1} de {pasos.length}</p>
         <h2 id={tituloId} className="mt-1 font-display text-[20px] leading-tight font-semibold">{paso.titulo}</h2>
         <div className="mt-2 text-[14.5px] leading-relaxed text-tinta-suave">{paso.texto}</div>
-        {cual === "boton-menu" && <p className="mt-2 text-[13.5px] font-medium text-palta">En el celular lo encuentras en el menú ☰ de arriba.</p>}
+        {(cual === "boton-menu" || (paso.menu && celular)) && <p className="mt-2 text-[13.5px] font-medium text-palta">En el celular está en el menú ☰ de arriba a la izquierda.</p>}
         {/* avance */}
         <div className="mt-4 flex gap-1" aria-hidden="true">
           {pasos.map((_, k) => <span key={k} className={`h-1 flex-1 rounded-full ${k <= i ? "bg-palta" : "bg-cascara"}`} />)}
