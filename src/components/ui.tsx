@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { abrirGuia } from "@/components/Guia";
 import type { ReactNode } from "react";
 import { useDatos } from "@/lib/datos";
 import { useAcceso } from "@/lib/sesion";
@@ -76,6 +77,7 @@ const tabs = (rol: Rol) => [
 /** La pantalla de la app: título arriba, contenido y la barra de abajo. */
 export function Pantalla({ titulo, atras, accion, children }: { titulo: string; atras?: string; accion?: ReactNode; children: ReactNode }) {
   const ruta = usePathname();
+  const router = useRouter();
   // pide iniciar sesión; mientras se revisa no se muestra nada
   const usuario = useAcceso();
   if (!usuario) return <div className="min-h-[100svh]" aria-busy="true" />;
@@ -90,6 +92,16 @@ export function Pantalla({ titulo, atras, accion, children }: { titulo: string; 
         )}
         <h1 className="flex-1 font-display text-[26px] leading-tight font-semibold tracking-[-0.02em]">{titulo}</h1>
         {accion}
+        {/* la guía de uso: la explicación está en la ruta, desde otras pantallas lleva ahí */}
+        <button
+          type="button"
+          data-guia="ayuda"
+          onClick={() => (ruta === "/reparto" ? abrirGuia() : router.push("/reparto?guia=1"))}
+          aria-label="Ver la guía de uso"
+          className="toque flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-linea bg-white text-[17px] font-bold text-palta"
+        >
+          ?
+        </button>
       </header>
       <main className="flex-1 px-5 pb-32">
         <EstadoSync />
@@ -103,6 +115,7 @@ export function Pantalla({ titulo, atras, accion, children }: { titulo: string; 
               <li key={t.href}>
                 <Link
                   href={t.href}
+                  data-guia={`tab-${t.href}`}
                   aria-current={activa ? "page" : undefined}
                   className={`toque flex flex-col items-center gap-1 py-2.5 text-[11.5px] font-medium ${activa ? "text-palta" : "text-tinta-suave"}`}
                 >
@@ -141,8 +154,8 @@ export function EstadoSync() {
   return null;
 }
 
-export function Tarjeta({ children, className = "", fondo = "bg-white" }: { children: ReactNode; className?: string; fondo?: string }) {
-  return <div className={`rounded-[20px] border border-linea p-4 ${fondo} ${className}`}>{children}</div>;
+export function Tarjeta({ children, className = "", fondo = "bg-white", guia }: { children: ReactNode; className?: string; fondo?: string; guia?: string }) {
+  return <div data-guia={guia} className={`rounded-[20px] border border-linea p-4 ${fondo} ${className}`}>{children}</div>;
 }
 
 export function Etiqueta({ children, tono = "neutro" }: { children: ReactNode; tono?: "neutro" | "deuda" | "ok" | "yema" }) {

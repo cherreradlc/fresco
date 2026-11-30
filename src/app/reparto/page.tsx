@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Guia from "@/components/Guia";
+import { GUIA_REPARTIDOR } from "@/lib/guias";
 import { Cargando, Etiqueta, Icono, Pantalla, Tarjeta, Titulo } from "@/components/ui";
 import { comprobante, mismoDia, whatsapp } from "@/lib/calculos";
 import { useDatos } from "@/lib/datos";
@@ -56,8 +58,9 @@ export default function Ruta() {
         {new Date().toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })} · {pendientes.length} por entregar
       </p>
 
+      <Guia id={`repartidor-${usuario.id}`} pasos={GUIA_REPARTIDOR} auto={usuario.rol === "repartidor"} />
       {carga.length > 0 && (
-        <Tarjeta fondo="bg-brote" className="entrar mt-4">
+        <Tarjeta fondo="bg-brote" className="entrar mt-4" guia="carga">
           <p className="text-[13.5px] font-medium text-palta">Carga para hoy</p>
           <p className="cifra mt-1 text-[17px] font-semibold">
             {carga.map(({ pr, n }) => `${pr.emoji} ${cantidad(n, pr.unidad)}`).join("   ")}
@@ -74,7 +77,7 @@ export default function Ruta() {
           const debe = deudaPedido(p);
           const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.direccion)}`;
           return (
-            <li key={p.id} className="entrar">
+            <li key={p.id} className="entrar" data-guia={i === 0 ? "pedido" : undefined}>
               <Tarjeta>
                 <div className="flex items-start gap-3">
                   <span className="cifra flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-tinta text-[14px] font-semibold text-crema">{i + 1}</span>
@@ -96,9 +99,11 @@ export default function Ruta() {
                 </div>
 
                 <div className="mt-3 grid grid-cols-[48px_48px_1fr] gap-2">
+                  <span data-guia={i === 0 ? "contacto" : undefined} className="col-span-2 grid grid-cols-subgrid">
                   <a href={`tel:+${c.telefono}`} aria-label={`Llamar a ${c.nombre}`} className="toque flex h-12 items-center justify-center rounded-[14px] bg-cascara"><Icono nombre="telefono" size={20} /></a>
                   <a href={whatsapp(c.telefono, `Hola ${c.nombre.split(" ")[0]}, voy en camino con tu pedido 🥑🥚`)} target="_blank" rel="noopener noreferrer" aria-label={`Escribir a ${c.nombre}`} className="toque flex h-12 items-center justify-center rounded-[14px] bg-[#25d366] text-white"><Icono nombre="whatsapp" size={20} /></a>
-                  <button type="button" onClick={() => setAbierto(abierto === p.id ? null : p.id)} className="toque flex h-12 items-center justify-center gap-1.5 rounded-[14px] bg-palta text-[15px] font-semibold text-crema">
+                  </span>
+                  <button type="button" data-guia={i === 0 ? "entregar" : undefined} onClick={() => setAbierto(abierto === p.id ? null : p.id)} className="toque flex h-12 items-center justify-center gap-1.5 rounded-[14px] bg-palta text-[15px] font-semibold text-crema">
                     <Icono nombre="check" size={20} /> Entregar
                   </button>
                 </div>
@@ -157,7 +162,7 @@ export default function Ruta() {
       )}
 
       {/* algo se rompió o se pasó: queda anotado y los administradores lo ven */}
-      <button type="button" onClick={() => setMerma((v) => !v)} className="mt-8 w-full text-center text-[14px] font-medium text-tinta-suave underline underline-offset-4">
+      <button type="button" data-guia="merma" onClick={() => setMerma((v) => !v)} className="mt-8 w-full text-center text-[14px] font-medium text-tinta-suave underline underline-offset-4">
         ¿Se rompió o se pasó algo?
       </button>
       {merma && (

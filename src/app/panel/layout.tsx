@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { abrirGuia } from "@/components/Guia";
 import Logo from "@/components/Logo";
 import { EstadoSync, Icono } from "@/components/ui";
 import { useDatos } from "@/lib/datos";
@@ -56,6 +57,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   const usuario = useAcceso(["admin"]);
   const { salir } = useDatos();
   const ruta = usePathname();
+  const router = useRouter();
   const [menu, setMenu] = useState(false);
 
   if (!usuario) return <div className="min-h-[100svh]" aria-busy="true" />;
@@ -64,7 +66,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     <div className="min-h-[100svh] bg-[#f1f3ee] text-tinta">
       {/* barra superior */}
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-palta-oscura px-3 text-white sm:px-4">
-        <button type="button" onClick={() => setMenu((v) => !v)} aria-label="Menú" aria-expanded={menu} className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/10 lg:hidden">
+        <button type="button" data-guia="boton-menu" onClick={() => setMenu((v) => !v)} aria-label="Menú" aria-expanded={menu} className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/10 lg:hidden">
           <Icono nombre="menu" size={22} />
         </button>
         <Link href="/panel" className="flex items-center gap-2">
@@ -73,7 +75,18 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         </Link>
         <span className="hidden text-[13px] text-white/60 sm:inline">· Paltas, huevos y quesos</span>
         <span className="flex-1" />
-        <Link href="/reparto" className="hidden rounded-md px-2.5 py-1.5 text-[13px] text-white/80 hover:bg-white/10 sm:inline">Vista repartidor</Link>
+        {/* la guía de uso se vuelve a ver desde aquí */}
+        <button
+          type="button"
+          data-guia="ayuda"
+          onClick={() => (ruta === "/panel" ? abrirGuia() : router.push("/panel?guia=1"))}
+          aria-label="Ver la guía de uso"
+          className="flex h-8 items-center gap-1.5 rounded-full border border-white/25 px-2.5 text-[13px] text-white/90 hover:bg-white/10"
+        >
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[12px] font-bold text-palta-oscura">?</span>
+          <span className="hidden sm:inline">Guía</span>
+        </button>
+        <Link href="/reparto" data-guia="vista-repartidor" className="hidden rounded-md px-2.5 py-1.5 text-[13px] text-white/80 hover:bg-white/10 sm:inline">Vista repartidor</Link>
         <div className="flex items-center gap-2 border-l border-white/15 pl-3">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-palta-clara text-[13px] font-bold text-palta-oscura">
             {usuario.nombre.split(" ").map((x) => x[0]).slice(0, 2).join("")}
@@ -103,6 +116,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
                     <li key={it.href}>
                       <Link
                         href={it.href}
+                        data-guia={`menu-${it.href}`}
                         onClick={() => setMenu(false)}
                         aria-current={activo ? "page" : undefined}
                         className={`mx-2 flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] ${activo ? "bg-brote font-semibold text-palta" : "text-tinta hover:bg-[#f4f5f1]"}`}

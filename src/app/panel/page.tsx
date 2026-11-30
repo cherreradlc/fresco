@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Guia from "@/components/Guia";
+import { GUIA_ADMIN } from "@/lib/guias";
 import { Caja, Encabezado, Kpi, Pill, TD, TDN, TH, THN, Tabla, fechaTabla } from "@/components/panel";
 import { deudores, diasDesde, finDelDia, inicioDelDia, inicioDelMes, mismoDia, totalDeuda } from "@/lib/calculos";
 import { useDatos } from "@/lib/datos";
@@ -38,11 +40,14 @@ export default function Inicio() {
   return (
     <>
       <Encabezado ruta="Inicio" titulo={`Hola, ${usuario?.nombre.split(" ")[0]}`}>
+        <span data-guia="acciones" className="flex flex-wrap gap-2">
         <Link href="/panel/ventas?nueva=1" className="inline-flex h-9 items-center rounded-md bg-palta px-3.5 text-[13.5px] font-medium text-white hover:bg-palta-oscura">+ Nueva venta</Link>
         <Link href="/panel/compras?nueva=1" className="inline-flex h-9 items-center rounded-md border border-[#d5d9cf] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#f4f5f1]">+ Ingresar compra</Link>
+        </span>
       </Encabezado>
+      {usuario && <Guia id={`admin-${usuario.id}`} pasos={GUIA_ADMIN} auto />}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+      <div data-guia="kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         <Kpi etiqueta="Vendido hoy" valor={pesos(hoy.ventas)} detalle={`${hoy.pedidos} ventas`} tono="ok" />
         <Kpi etiqueta="Vendido este mes" valor={pesos(mes.ventas)} detalle={`${mes.pedidos} ventas`} tono="ok" />
         <Kpi etiqueta="Ganancia del mes" valor={pesos(mes.final)} detalle={`después de costos y gastos · ${Math.round(mes.margen * 100)}%`} />
@@ -63,7 +68,8 @@ export default function Inicio() {
           </div>
         </Caja>
 
-        <Caja titulo="Necesita atención">
+        <div data-guia="atencion">
+        <Caja titulo="Necesita atención" className="h-full">
           {alertas.length === 0 ? (
             <p className="text-[14px] text-tinta-suave">Todo en orden ✓</p>
           ) : (
@@ -79,6 +85,7 @@ export default function Inicio() {
             </ul>
           )}
         </Caja>
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
