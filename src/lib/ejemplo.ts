@@ -23,7 +23,7 @@ export function datosDeEjemplo(): Datos {
   const usuarios: Usuario[] = [
     { id: "u1", nombre: "Andrés Soto", correo: "andres@fresco.cl", rol: "admin", activo: true },
     { id: "u2", nombre: "Carla Pizarro", correo: "carla@fresco.cl", rol: "admin", activo: true },
-    { id: "u3", nombre: "Matías Rivera", correo: "matias@fresco.cl", rol: "repartidor", activo: true },
+    { id: "u3", nombre: "Matías Rivera", correo: "matias@repartidores.fresco.invalid", usuario: "matias", rol: "repartidor", activo: true },
   ];
 
   const clientes = [

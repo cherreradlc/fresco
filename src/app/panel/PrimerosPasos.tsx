@@ -26,7 +26,7 @@ export default function PrimerosPasos() {
     { hecho: datos.compras.length > 0, titulo: "Ingresa la mercadería que tienes hoy", texto: "Así parte el stock y la app sabe a cuánto la compraste.", href: "/panel/compras?nueva=1" },
     { hecho: datos.clientes.length > 0, titulo: "Agrega tus clientes", texto: "Con su WhatsApp, dirección y si compran por mayor.", href: "/panel/clientes" },
     { hecho: !!datos.bodega, titulo: "Pon el punto de partida de la ruta", texto: "La dirección desde donde sale el repartidor.", href: "/panel/negocio" },
-    { hecho: datos.usuarios.some((u) => u.rol === "repartidor" && u.activo), titulo: "Agrega al repartidor", texto: "Con su correo; él crea su clave la primera vez que entra.", href: "/panel/usuarios" },
+    { hecho: datos.usuarios.some((u) => u.rol === "repartidor" && u.activo), titulo: "Agrega al repartidor", texto: "Le eliges un usuario y una clave, y se los das para que entre.", href: "/panel/usuarios" },
   ];
   const listos = pasos.filter((p) => p.hecho).length;
   if (oculto || listos === pasos.length) return null;

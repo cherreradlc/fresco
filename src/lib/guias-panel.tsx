@@ -84,7 +84,7 @@ export const GUIAS_PANEL = {
   ],
   usuarios: [
     { titulo: "Usuarios y permisos", texto: "Quién puede entrar a Fresco y qué puede hacer cada uno." },
-    { objetivo: "acciones", titulo: "Agregar a alguien", texto: <>Escribe su nombre y correo y elige si es administrador o repartidor. Después esa persona abre la app y toca <strong>“Crear mi clave”</strong> con ese mismo correo.</> },
+    { objetivo: "acciones", titulo: "Agregar a alguien", texto: <>Elige si es <strong>repartidor</strong> (entra con un usuario y la clave que tú le pones) o <strong>administrador</strong> (entra con su correo; le llega un link para crear su clave). Si al repartidor se le olvida la clave, aquí le pones una nueva.</> },
     { objetivo: "tabla", titulo: "Cambiar o quitar el acceso", texto: "Toca a una persona para cambiar su rol o quitarle el acceso. Lo que anotó se mantiene." },
     { objetivo: "permisos", titulo: "Qué puede cada uno", texto: "El repartidor entrega, cobra y anota pedidos, pero no ve costos ni ganancias, no cambia precios y no borra nada." },
     cierre("los usuarios"),

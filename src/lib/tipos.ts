@@ -133,6 +133,8 @@ export type Usuario = {
   id: string;
   nombre: string;
   correo: string;
+  /** repartidor: el nombre de usuario con que entra ("matias") */
+  usuario?: string;
   rol: Rol;
   activo: boolean;
 };

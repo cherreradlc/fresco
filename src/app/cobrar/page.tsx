@@ -52,7 +52,7 @@ export default function Cobrar() {
                     rel="noopener noreferrer"
                     className="toque flex h-12 items-center justify-center gap-2 rounded-[14px] bg-[#25d366] text-[15px] font-semibold text-white"
                   >
-                    <Icono nombre="whatsapp" size={20} /> Cobrar
+                    <Icono nombre="whatsapp" size={20} /> Recordar
                   </a>
                   <button
                     type="button"

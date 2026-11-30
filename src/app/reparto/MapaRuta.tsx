@@ -189,7 +189,11 @@ export default function MapaRuta({
 
   const sinLugar = pendientes.filter((p) => !lugar(p));
   const marcas: Marca[] = [
-    ...(ruta ? [{ id: "inicio", lat: ruta.inicio.lat, lng: ruta.inicio.lng, etiqueta: ruta.desde === "bodega" ? "B" : "▶", tono: "inicio" as const, titulo: ruta.desde === "bodega" ? "Bodega (salida)" : "Desde aquí" }] : []),
+    ...(ruta
+      ? [{ id: "inicio", lat: ruta.inicio.lat, lng: ruta.inicio.lng, etiqueta: ruta.desde === "bodega" ? "B" : "▶", tono: "inicio" as const, titulo: ruta.desde === "bodega" ? "Bodega (salida)" : "Desde aquí" }]
+      : datos.bodega
+        ? [{ id: "inicio", lat: datos.bodega.lat, lng: datos.bodega.lng, etiqueta: "B", tono: "inicio" as const, titulo: `Bodega: ${datos.bodega.direccion}` }]
+        : []),
     ...entregados.flatMap((p) => {
       const l = lugar(p);
       return l ? [{ id: p.id, ...l, etiqueta: "✓", tono: "hecho" as const, titulo: `${cliente(p.clienteId)?.nombre} · entregado` }] : [];

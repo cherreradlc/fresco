@@ -80,7 +80,7 @@ export const GUIA_ADMIN: Paso[] = [
     menu: true,
     objetivo: menu("/panel/usuarios"),
     titulo: "Usuarios",
-    texto: <>Agrega al repartidor (o a otra persona) con su correo y elige qué es. La primera vez, esa persona abre la app y toca <strong>“Crear mi clave”</strong>.</>,
+    texto: <>Agrega al repartidor con un <strong>usuario y una clave</strong> que tú le das, o a otro administrador con su <strong>correo</strong> (le llega un link para crear su clave).</>,
   },
   {
     menu: true,

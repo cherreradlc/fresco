@@ -124,42 +124,35 @@ export default function FormVenta({ pedido, onListo }: { pedido?: Pedido; onList
         </Campo>
       </div>
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[520px] text-[13.5px]">
-          <thead>
-            <tr className="text-left text-[11.5px] font-semibold tracking-[0.04em] text-tinta-suave uppercase">
-              <th className="pb-1.5">Producto</th><th className="w-28 pb-1.5">Cantidad</th><th className="w-32 pb-1.5">Precio unit.</th><th className="w-28 pb-1.5 text-right">Subtotal</th><th className="w-8" />
-            </tr>
-          </thead>
-          <tbody>
-            {lineas.map((l, i) => {
-              const prod = datos.productos.find((p) => p.id === l.productoId);
-              return (
-                <tr key={i}>
-                  <td className="pr-2 pb-2">
-                    <select value={l.productoId} onChange={(e) => cambiarLinea(i, { productoId: e.target.value })} className={INPUT} aria-label="Producto">
-                      <option value="">Elegir…</option>
-                      {datos.productos.map((p) => <option key={p.id} value={p.id}>{p.emoji} {p.nombre}</option>)}
-                    </select>
-                  </td>
-                  <td className="pr-2 pb-2">
-                    <span className="relative block">
-                      <input inputMode="decimal" value={l.cantidad} onChange={(e) => cambiarLinea(i, { cantidad: e.target.value })} className={INPUT + " cifra pr-12"} aria-label="Cantidad" />
-                      <span className="absolute top-1/2 right-2 -translate-y-1/2 text-[12px] text-tinta-suave">{prod?.unidad}</span>
-                    </span>
-                  </td>
-                  <td className="pr-2 pb-2">
-                    <input inputMode="numeric" value={l.precio} onChange={(e) => cambiarLinea(i, { precio: e.target.value })} className={INPUT + " cifra"} aria-label="Precio unitario" />
-                  </td>
-                  <td className="cifra pb-2 text-right">{pesos(numero(l.cantidad) * numero(l.precio))}</td>
-                  <td className="pb-2 pl-1">
-                    <button type="button" onClick={() => setLineas((ls) => ls.filter((_, k) => k !== i))} aria-label="Quitar línea" className="h-8 w-8 rounded-md text-tinta-suave hover:bg-deuda-clara hover:text-deuda">×</button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className="mt-4">
+        <div className="hidden grid-cols-[1fr_7rem_8rem_7rem_2rem] gap-2 pb-1.5 text-left text-[11.5px] font-semibold tracking-[0.04em] text-tinta-suave uppercase sm:grid" aria-hidden="true">
+          <span>Producto</span><span>Cantidad</span><span>Precio unit.</span><span className="text-right">Subtotal</span><span />
+        </div>
+        <ul className="flex flex-col gap-2">
+          {lineas.map((l, i) => {
+            const prod = datos.productos.find((p) => p.id === l.productoId);
+            return (
+              <li key={i} className="grid grid-cols-[1fr_1fr_2rem] items-center gap-2 rounded-lg border border-[#eef0ea] p-2 sm:grid-cols-[1fr_7rem_8rem_7rem_2rem] sm:border-0 sm:p-0">
+                <select value={l.productoId} onChange={(e) => cambiarLinea(i, { productoId: e.target.value })} className={INPUT + " col-span-2 sm:col-span-1"} aria-label={`Producto de la línea ${i + 1}`}>
+                  <option value="">Elegir producto…</option>
+                  {datos.productos.map((p) => <option key={p.id} value={p.id}>{p.emoji} {p.nombre}</option>)}
+                </select>
+                <button type="button" onClick={() => setLineas((ls) => ls.filter((_, k) => k !== i))} aria-label={`Quitar la línea ${i + 1}`} className="h-9 w-8 rounded-md text-[18px] text-tinta-suave hover:bg-deuda-clara hover:text-deuda sm:order-last">×</button>
+                <span className="relative block">
+                  <input inputMode="decimal" value={l.cantidad} onChange={(e) => cambiarLinea(i, { cantidad: e.target.value })} placeholder="Cantidad" className={INPUT + " cifra pr-14"} aria-label="Cantidad" />
+                  <span className="absolute top-1/2 right-2 -translate-y-1/2 text-[12px] text-tinta-suave">{prod?.unidad}</span>
+                </span>
+                <span className="relative block">
+                  <span className="absolute top-1/2 left-2.5 -translate-y-1/2 text-[13px] text-tinta-suave sm:hidden">$</span>
+                  <input inputMode="numeric" value={l.precio} onChange={(e) => cambiarLinea(i, { precio: e.target.value })} placeholder="Precio" className={INPUT + " cifra pl-6 sm:pl-2.5"} aria-label="Precio unitario" />
+                </span>
+                <span className="cifra col-span-2 text-right text-[13.5px] sm:col-span-1">
+                  <span className="text-tinta-suave sm:hidden">Subtotal </span>{pesos(numero(l.cantidad) * numero(l.precio))}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
       <Boton tipo="texto" onClick={() => setLineas((ls) => [...ls, { productoId: "", cantidad: "", precio: "" }])}>+ Agregar producto</Boton>
 
