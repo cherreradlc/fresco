@@ -1,0 +1,15 @@
+{
+  "name": "fresco-funciones",
+  "description": "Lo que corre en el servidor de Firebase: crear cuentas y el respaldo diario por correo.",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0",
+    "nodemailer": "^10.6.2"
+  }
+}

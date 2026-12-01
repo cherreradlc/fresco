@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   title: "Fresco · ventas",
   description: "Pedidos, cobros y stock de paltas, huevos y queso de cabra, en el celular.",
   appleWebApp: { capable: true, title: "Fresco", statusBarStyle: "default" },
+  // archivo fijo en public/ (la app se publica como archivos estáticos)
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {

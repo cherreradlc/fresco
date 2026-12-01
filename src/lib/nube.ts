@@ -2,6 +2,7 @@
 
 import { getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
+import { getFunctions, httpsCallable } from "firebase/functions";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, type Firestore } from "firebase/firestore";
 
 /**
@@ -30,6 +31,21 @@ export const hayNube = !!(config.apiKey && config.projectId);
 let app: FirebaseApp | undefined;
 let db: Firestore | undefined;
 let auth: Auth | undefined;
+
+/** las funciones del servidor viven en Santiago, igual que la base */
+export const REGION_FUNCIONES = "southamerica-west1";
+
+/** llama una función del servidor con la sesión de quien está conectado */
+export async function llamarFuncion<T = unknown>(nombre: string, datos: unknown): Promise<T> {
+  const fn = httpsCallable(getFunctions(nube().app, REGION_FUNCIONES), nombre);
+  try {
+    return (await fn(datos)).data as T;
+  } catch (e) {
+    // los errores del servidor ya vienen en palabras para la persona
+    const m = (e as { message?: string; code?: string }).message ?? "";
+    throw new Error(m && !/internal|unavailable/i.test((e as { code?: string }).code ?? "") ? m : "No se pudo guardar. Revisa la conexión.");
+  }
+}
 
 export function nube() {
   if (!hayNube) throw new Error("Firebase no está configurado");

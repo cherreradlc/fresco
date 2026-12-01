@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Boton, Caja, Campo, Encabezado, FILA, INPUT, Modal, PieForm, Pill, TD, TH, Tabla } from "@/components/panel";
 import { useDatos } from "@/lib/datos";
 import { accesoVisible, DOMINIO_REPARTIDOR, limpiarUsuario } from "@/lib/cuentas";
-import { nube } from "@/lib/nube";
+import { llamarFuncion } from "@/lib/nube";
 import { nombreRol } from "@/lib/permisos";
 import type { Rol, Usuario } from "@/lib/tipos";
 
@@ -197,8 +197,5 @@ function FormUsuario({ u, onListo }: { u?: Usuario; onListo: () => void }) {
 
 /** pide al servidor crear o cambiar una cuenta, con la sesión del administrador */
 async function llamarCuentas(cuerpo: Record<string, unknown>) {
-  const token = await nube().auth.currentUser?.getIdToken();
-  const r = await fetch("/api/usuarios", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(cuerpo) });
-  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-  if (!r.ok || !j.ok) throw new Error(j.error ?? "No se pudo guardar. Revisa la conexión.");
+  await llamarFuncion("usuarios", cuerpo);
 }

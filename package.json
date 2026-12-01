@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "prebuild": "node scripts/copiar-worker-mapa.mjs",
-    "predev": "node scripts/copiar-worker-mapa.mjs"
+    "predev": "node scripts/copiar-worker-mapa.mjs",
+    "postbuild": "node scripts/arreglar-export.mjs"
   },
   "dependencies": {
     "@types/nodemailer": "^8.0.2",

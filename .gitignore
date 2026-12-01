@@ -40,3 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 public/maplibre/
+
+# funciones de Firebase
+functions/node_modules/
+functions/.env*
+.firebase/
