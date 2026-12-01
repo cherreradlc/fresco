@@ -140,7 +140,7 @@ function MenuCuenta({ nombre, rol }: { nombre: string; rol: Rol }) {
     };
   }, [abierto]);
 
-  const iniciales = nombre.split(" ").map((x) => x[0]).slice(0, 2).join("");
+  const iniciales = nombre.split(" ").filter((x) => /^\p{L}/u.test(x)).map((x) => x[0]).slice(0, 2).join("");
   return (
     <div ref={caja} className="relative shrink-0">
       <button

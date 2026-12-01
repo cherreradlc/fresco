@@ -40,7 +40,7 @@ export function calcularInventario(d: Pick<Datos, "productos" | "compras" | "ped
       lotes.set(c.id, lote);
       return { fecha: c.fecha, cantidad: c.cantidad, costo: c.costoUnitario, lote };
     });
-    const ultimoCosto = () => [...compras].sort((a, b) => b.fecha.localeCompare(a.fecha))[0]?.costoUnitario ?? base.costo;
+    const ultimoCosto = () => [...compras].sort((a, b) => b.fecha.localeCompare(a.fecha))[0]?.costoUnitario ?? base.costo ?? 0;
     for (const a of d.ajustes.filter((x) => x.productoId === base.id && x.cantidad > 0)) {
       entradas.push({ fecha: a.fecha, cantidad: a.cantidad, costo: ultimoCosto() });
     }

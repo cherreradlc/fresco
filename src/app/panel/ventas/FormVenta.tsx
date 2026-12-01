@@ -5,6 +5,7 @@ import { Boton, Campo, INPUT, PieForm, aFechaInput, deFechaInput, numero } from 
 import { comprobante } from "@/lib/calculos";
 import { useAviso } from "@/components/Avisos";
 import { useDatos } from "@/lib/datos";
+import { clienteRepetido } from "@/lib/clientes";
 import { numeroVenta, pesos, precioPara, totalPedido, type Linea, type MetodoPago, type Pedido } from "@/lib/tipos";
 
 /**
@@ -91,6 +92,11 @@ export default function FormVenta({ pedido, onListo }: { pedido?: Pedido; onList
                   const dig = nuevo.telefono.replace(/\D/g, "").replace(/^56/, "");
                   if (!nuevo.nombre.trim()) return setError("Escribe el nombre del cliente nuevo.");
                   if (dig.length !== 9) return setError("El WhatsApp del cliente nuevo debe tener 9 dígitos.");
+                  const rep = clienteRepetido(datos.clientes, nuevo.nombre, "56" + dig);
+                  if (rep) {
+                    setClienteId(rep.cliente.id); setBusca(rep.cliente.nombre); setNuevo(null); setError("");
+                    return avisar(`Ya estaba en tus clientes: elegí a ${rep.cliente.nombre}`);
+                  }
                   const c = guardarCliente({ nombre: nuevo.nombre.trim(), telefono: "56" + dig, direccion: nuevo.direccion.trim(), tipo: nuevo.tipo });
                   setClienteId(c.id); setBusca(c.nombre); setNuevo(null); setError("");
                   avisar(`✓ Cliente agregado: ${c.nombre}`);

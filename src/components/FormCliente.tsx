@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useDatos } from "@/lib/datos";
+import { avisoRepetido, clienteRepetido } from "@/lib/clientes";
 import { ubicar } from "@/lib/geo";
 import { cantidad, type Cliente, type TipoCliente } from "@/lib/tipos";
 
@@ -16,12 +17,15 @@ export default function FormCliente({ inicial, onListo }: { inicial?: Cliente; o
   const [tipo, setTipo] = useState<TipoCliente>(inicial?.tipo ?? "detalle");
   const [nota, setNota] = useState(inicial?.nota ?? "");
   const [error, setError] = useState("");
+  const [repetidoOk, setRepetidoOk] = useState("");
 
   function guardar(e: React.FormEvent) {
     e.preventDefault();
     const digitos = telefono.replace(/\D/g, "").replace(/^56/, "");
     if (!nombre.trim()) return setError("Escribe el nombre del cliente.");
     if (digitos.length !== 9) return setError("El teléfono debe tener 9 dígitos, por ejemplo 9 1234 5678.");
+    const rep = clienteRepetido(datos.clientes, nombre, "56" + digitos, inicial?.id);
+    if (rep && repetidoOk !== rep.cliente.id) { setRepetidoOk(rep.cliente.id); return setError(avisoRepetido(rep)); }
     const c = guardarCliente({
       id: inicial?.id,
       nombre: nombre.trim(),

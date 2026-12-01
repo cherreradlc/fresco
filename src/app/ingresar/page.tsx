@@ -128,7 +128,7 @@ export default function Ingresar() {
   }
 
   const campo = "w-full rounded-[16px] border border-linea bg-white px-4 py-3.5 text-[16px] outline-none focus:border-palta focus:ring-2 focus:ring-palta/20";
-  const iniciales = (n: string) => n.split(" ").map((x) => x[0]).slice(0, 2).join("").toUpperCase();
+  const iniciales = (n: string) => n.split(" ").filter((x) => /^\p{L}/u.test(x)).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
 
   // entró, pero su cuenta no tiene acceso (se lo quitaron, o falta su ficha)
   if (hayNube && cuenta && !usuario) {

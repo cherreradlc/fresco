@@ -102,7 +102,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         <Link href="/reparto" data-guia="vista-repartidor" className="hidden rounded-md px-2.5 py-1.5 text-[13px] text-white/80 hover:bg-white/10 sm:inline">Vista repartidor</Link>
         <div className="flex items-center gap-2 border-l border-white/15 pl-3">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-palta-clara text-[13px] font-bold text-palta-oscura">
-            {usuario.nombre.split(" ").map((x) => x[0]).slice(0, 2).join("")}
+            {usuario.nombre.split(" ").filter((x) => /^\p{L}/u.test(x)).map((x) => x[0]).slice(0, 2).join("")}
           </span>
           <span className="hidden leading-tight md:block">
             <span className="block text-[13px] font-medium">{usuario.nombre}</span>

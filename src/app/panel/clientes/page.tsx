@@ -9,6 +9,7 @@ import UbicarEnMapa from "@/components/UbicarEnMapa";
 import { ubicar } from "@/lib/geo";
 import { inicioDelMes, whatsapp } from "@/lib/calculos";
 import { useDatos } from "@/lib/datos";
+import { avisoRepetido, clienteRepetido } from "@/lib/clientes";
 import { csv, descargar } from "@/lib/finanzas";
 import { deudaPedido, numeroVenta, pesos, totalPedido, type Cliente, type TipoCliente } from "@/lib/tipos";
 
@@ -90,6 +91,7 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
   const [punto, setPunto] = useState(cliente?.lat != null && cliente?.lng != null ? { lat: cliente.lat, lng: cliente.lng } : null);
   const [precios, setPrecios] = useState<Record<string, string>>(Object.fromEntries(Object.entries(cliente?.precios ?? {}).map(([k, v]) => [k, String(v)])));
   const [error, setError] = useState("");
+  const [repetidoOk, setRepetidoOk] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
   const pedidos = cliente ? datos.pedidos.filter((p) => p.clienteId === cliente.id).sort((a, b) => b.fecha.localeCompare(a.fecha)) : [];
 
@@ -98,6 +100,8 @@ function FichaCliente({ cliente, onListo }: { cliente?: Cliente; onListo: () => 
     const dig = f.telefono.replace(/\D/g, "").replace(/^56/, "");
     if (!f.nombre.trim()) return setError("Escribe el nombre.");
     if (dig.length !== 9) return setError("El teléfono debe tener 9 dígitos, por ejemplo 9 1234 5678.");
+    const rep = clienteRepetido(datos.clientes, f.nombre, "56" + dig, cliente?.id);
+    if (rep && repetidoOk !== rep.cliente.id) { setRepetidoOk(rep.cliente.id); return setError(avisoRepetido(rep)); }
     const especiales = Object.fromEntries(Object.entries(precios).filter(([, v]) => numero(v) > 0).map(([k, v]) => [k, numero(v)]));
     avisar(cliente ? "✓ Cliente actualizado" : "✓ Cliente agregado");
     const guardado = guardarCliente({
