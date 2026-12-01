@@ -107,7 +107,7 @@ body {
   .tabla-movil tbody tr,
   .tabla-movil tfoot tr {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 6px 14px;
     padding: 12px 14px;
     border-bottom: 1px solid #eef0ea;
@@ -123,6 +123,8 @@ body {
     white-space: normal !important;
     max-width: none !important;
     overflow: visible !important;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .tabla-movil td::before {
     content: attr(data-label);

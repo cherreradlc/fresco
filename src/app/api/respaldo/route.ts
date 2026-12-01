@@ -44,7 +44,7 @@ export async function GET(req: Request) {
   const respaldo = { app: "fresco", version: 6, fecha: new Date().toISOString(), datos: { ...datos, historico: cfg.historico ?? [], bodega: cfg.bodega, ultimoRespaldo: cfg.ultimoRespaldo } };
 
   type U = { correo: string; rol: string; activo: boolean };
-  const para = (datos.usuarios as U[]).filter((u) => u.rol === "admin" && u.activo).map((u) => u.correo);
+  const para = (datos.usuarios as U[]).filter((u) => u.rol === "admin" && u.activo && !u.correo.endsWith(".invalid")).map((u) => u.correo);
   if (!para.length) return Response.json({ ok: false, motivo: "sin administradores" });
 
   // un resumen en el cuerpo, para ver de un vistazo que el respaldo trae lo de ayer
