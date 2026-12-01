@@ -53,7 +53,8 @@ export default function Guia({ id, pasos, auto }: { id: string; pasos: Paso[]; a
     } catch {}
     const pedida = new URLSearchParams(window.location.search).has("guia");
     if (pedida) window.history.replaceState(null, "", window.location.pathname);
-    const t = setTimeout(() => (pedida || (auto && !yaVista)) && setI(0), 500);
+    // si ya hay un formulario abierto (por ejemplo "+ Ingresar compra" desde el inicio), la guía espera a la próxima visita
+    const t = setTimeout(() => (pedida || (auto && !yaVista && !document.querySelector("dialog[open]"))) && setI(0), 500);
     const abrir = () => setI(0);
     window.addEventListener(EVENTO, abrir);
     return () => {
