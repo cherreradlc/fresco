@@ -32,7 +32,7 @@ for (const p of personas) {
     if (e.code !== "auth/email-already-exists") throw e;
   }
   await db.doc(`usuarios/${correo}`).set({ id: correo, nombre, correo, rol: "admin", activo: true });
-  const link = await auth.generatePasswordResetLink(correo);
+  const link = await auth.generatePasswordResetLink(correo, process.env.APP_URL ? { url: process.env.APP_URL + "/ingresar" } : undefined);
   console.log(`\nAdministrador: ${nombre} <${correo}>\n  Link para crear su contraseña:\n  ${link}`);
 }
 
