@@ -1,0 +1,5 @@
+.env*
+!.env.example
+functions/node_modules
+.firebase
+out
